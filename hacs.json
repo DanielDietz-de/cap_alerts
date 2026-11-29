@@ -3,5 +3,6 @@
   "render_readme": true,
   "homeassistant": "2026.9.0",
   "zip_release": true,
-  "filename": "cap_alerts.zip"
+  "filename": "cap_alerts.zip",
+  "hide_default_branch": true
 }

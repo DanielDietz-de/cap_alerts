@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Smoke-test config flow and entity lifecycle on the reference HA Core."""
+
+import asyncio
+import importlib
+import logging
+import shutil
+import socket
+import sys
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+
+from homeassistant import bootstrap, loader
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import __version__
+from homeassistant.core import HomeAssistant
+
+logging.basicConfig(level=logging.WARNING)
+
+
+async def run():
+    with tempfile.TemporaryDirectory(prefix="cap-dwd-core-") as temp:
+        path = Path(temp)
+        shutil.copytree(
+            Path(__file__).resolve().parents[1] / "custom_components" / "cap_alerts",
+            path / "custom_components" / "cap_alerts",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        sys.path.insert(0, temp)
+        hass = HomeAssistant(temp)
+        loader.async_setup(hass)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        try:
+            assert (
+                await bootstrap.async_from_config_dict(
+                    {
+                        "homeassistant": {
+                            "latitude": 51.23,
+                            "longitude": 6.78,
+                            "time_zone": "Europe/Berlin",
+                        },
+                        "http": {"server_host": "127.0.0.1", "server_port": port},
+                    },
+                    hass,
+                )
+                is hass
+            )
+            print("bootstrap complete", flush=True)
+            await hass.async_start()
+            print("core started", flush=True)
+            provider = importlib.import_module(
+                "custom_components.cap_alerts.providers.dwd"
+            )
+            model = importlib.import_module("custom_components.cap_alerts.model")
+
+            async def validate(self, *args, **kwargs):
+                return None
+
+            async def fetch(self, *args, **kwargs):
+                return [
+                    model.CAPAlert(
+                        id="smoke",
+                        identifier="smoke",
+                        event="FROST",
+                        severity="Minor",
+                        msg_type="Alert",
+                        status="Actual",
+                        scope="Public",
+                        provider="dwd",
+                        expires="2099-01-01T00:00:00+00:00",
+                    )
+                ]
+
+            with (
+                patch.object(provider.DWDProvider, "async_validate_config", validate),
+                patch.object(provider.DWDProvider, "async_fetch", fetch),
+            ):
+                r = await hass.config_entries.flow.async_init(
+                    "cap_alerts", context={"source": "user"}
+                )
+                for step in ("dwd", "dwd_gps_loc"):
+                    r = await hass.config_entries.flow.async_configure(
+                        r["flow_id"], {"next_step_id": step}
+                    )
+                r = await hass.config_entries.flow.async_configure(
+                    r["flow_id"], {"gps_loc": "51.23,6.78"}
+                )
+                assert r["type"] == "create_entry", r
+                await hass.async_block_till_done()
+                entry = hass.config_entries.async_entries("cap_alerts")[0]
+                print(
+                    "entry",
+                    entry.state,
+                    "entities",
+                    [
+                        (s.entity_id, s.state)
+                        for s in hass.states.async_all()
+                        if "cap_alerts" in s.entity_id
+                    ],
+                    flush=True,
+                )
+                assert entry.state is ConfigEntryState.LOADED, entry.state
+                assert any(
+                    s.entity_id.endswith("_alert_count") and s.state == "1"
+                    for s in hass.states.async_all()
+                )
+                assert await hass.config_entries.async_unload(entry.entry_id)
+            print(
+                f"PASS HA {__version__} config flow, setup, alert entity, unload",
+                flush=True,
+            )
+        finally:
+            await hass.async_stop(force=True)
+
+
+asyncio.run(run())

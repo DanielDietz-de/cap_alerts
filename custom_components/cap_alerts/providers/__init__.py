@@ -27,6 +27,7 @@ PROVIDER_IDS: tuple[str, ...] = (
     "au",
     "geosphere",
     "twc",
+    "dwd",
 )
 
 
@@ -206,6 +207,7 @@ def get_provider(provider_id: str) -> AlertProvider:
     """Return a provider instance by ID."""
     from .au import AUProvider
     from .bbk import BBKProvider
+    from .dwd import DWDProvider
     from .eccc import ECCCProvider
     from .gdacs import GDACSProvider
     from .geosphere import GeoSphereProvider
@@ -224,6 +226,7 @@ def get_provider(provider_id: str) -> AlertProvider:
         "au": AUProvider,
         "geosphere": GeoSphereProvider,
         "twc": TWCProvider,
+        "dwd": DWDProvider,
     }
     cls = providers.get(provider_id)
     if cls is None:

@@ -69,6 +69,7 @@ PROVIDERS = (
     "au",
     "geosphere",
     "twc",
+    "dwd",
 )
 
 # Steps that create or update an entry the moment they are selected. The walk
@@ -197,6 +198,10 @@ SETUP: dict[str, list[tuple[dict, Expect]]] = {
             menu("geosphere", "geosphere_gps_loc", "geosphere_gps_tracker", "user"),
         ),
         ({"next_step_id": "geosphere_gps_loc"}, form("geosphere_gps_loc", "gps_loc")),
+    ],
+    "dwd": [
+        ({"next_step_id": "dwd"}, menu("dwd", "dwd_gps_loc", "dwd_cell", "user")),
+        ({"next_step_id": "dwd_gps_loc"}, form("dwd_gps_loc", "gps_loc")),
     ],
     "twc": [
         ({"next_step_id": "twc"}, menu("twc", "twc_region", "user")),
@@ -332,6 +337,21 @@ RECONFIGURE: dict[str, list[tuple[dict, Expect]]] = {
             form("reconfigure_geosphere_gps_loc", "gps_loc"),
         ),
     ],
+    "dwd": [
+        (
+            {"next_step_id": "reconfigure_dwd"},
+            menu(
+                "reconfigure_dwd",
+                "reconfigure_dwd_gps_loc",
+                "reconfigure_dwd_cell",
+                "reconfigure",
+            ),
+        ),
+        (
+            {"next_step_id": "reconfigure_dwd_gps_loc"},
+            form("reconfigure_dwd_gps_loc", "gps_loc"),
+        ),
+    ],
     "twc": [
         (
             {"next_step_id": "reconfigure_twc"},
@@ -380,10 +400,17 @@ OPTIONS_SCHEMA: dict[str, list[str]] = {
         "geocode_prefixes",
     ],
     "gdacs": ["scan_interval", "timeout", "gdacs_event_types", "alert_level"],
-    "bbk": ["scan_interval", "timeout", "language", "include_test_messages"],
+    "bbk": [
+        "scan_interval",
+        "timeout",
+        "language",
+        "bbk_include_dwd",
+        "include_test_messages",
+    ],
     "au": ["scan_interval", "timeout", "alert_level", "include_test_messages"],
     "geosphere": ["scan_interval", "timeout", "language", "geocode_prefixes"],
     "twc": ["scan_interval", "timeout", "include_test_messages"],
+    "dwd": ["scan_interval", "timeout", "include_test_messages", "geocode_prefixes"],
 }
 
 

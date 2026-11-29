@@ -268,6 +268,7 @@ async def test_options_offer_language_and_nothing_provider_foreign(
         CONF_SCAN_INTERVAL,
         "timeout",
         CONF_LANGUAGE,
+        "bbk_include_dwd",
         CONF_INCLUDE_TEST_MESSAGES,
     ]
     assert CONF_EXCLUDE_MARINE not in names

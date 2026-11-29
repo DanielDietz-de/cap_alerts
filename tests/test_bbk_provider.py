@@ -917,3 +917,18 @@ async def test_a_test_documents_references_cannot_hide_the_real_warning():
         responses, {CONF_ZONE_ID: _ARS}, {"include_test_messages": True}
     )
     assert [a.identifier for a in alerts] == [drill_id]
+
+
+async def test_direct_dwd_can_disable_only_the_bbk_weather_relay():
+    alerts, session = await _fetch(
+        _gps_responses(), {CONF_GPS_LOC: _IN_MOWAS}, {"bbk_include_dwd": False}
+    )
+    assert [alert.identifier for alert in alerts] == [_MOW_ID]
+    assert all((alert.parameters or {}).get("bbk_channel") != "dwd" for alert in alerts)
+    assert _mapdata_url("dwd") not in session.requested
+    assert _mapdata_url("mowas") in session.requested
+    alerts, session = await _fetch(
+        _region_responses(), {CONF_ZONE_ID: _ARS}, {"bbk_include_dwd": False}
+    )
+    assert alerts == []
+    assert _warning_url(_DWD_DASH_ID) not in session.requested

@@ -56,6 +56,7 @@ from .const import (
     BBK_CHANNELS,
     BBK_DASHBOARD_URL,
     BBK_MAPDATA_URL,
+    CONF_BBK_INCLUDE_DWD,
     CONF_COUNTRY,
     CONF_COUNTRY_ENTITY,
     CONF_EXCLUDE_MARINE,
@@ -74,6 +75,8 @@ from .const import (
     DEFAULT_FEED_SOURCE,
     DEFAULT_TIMEOUT,
     DEFAULT_WMO_FEED_SOURCE,
+    DWD_CAP_URL,
+    DWD_WFS_URL,
     GDACS_RSS_24H_URL,
     GDACS_RSS_CURRENT_URL,
     GEOSPHERE_WARNINGS_URL,
@@ -313,10 +316,21 @@ def _endpoints(
         if ars:
             return [BBK_DASHBOARD_URL.format(ars=ars)]
         # GPS scopes union every channel index; the set is not configurable.
-        return [BBK_MAPDATA_URL.format(channel=c) for c in BBK_CHANNELS]
+        return [
+            BBK_MAPDATA_URL.format(channel=c)
+            for c in BBK_CHANNELS
+            if options.get(CONF_BBK_INCLUDE_DWD, True) or c != "dwd"
+        ]
     if provider == "au":
         feed = AU_FEEDS.get((config.get(CONF_PROVINCE) or "").strip().upper())
         return [feed[1]] if feed else []
+    if provider == "dwd":
+        product = (
+            "DISTRICT"
+            if str(config.get(CONF_ZONE_ID, "")).startswith("1")
+            else "COMMUNEUNION"
+        )
+        return [DWD_CAP_URL.format(product=product), DWD_WFS_URL]
     if provider == "twc":
         region = TWC_REGIONS.get((config.get(CONF_PROVINCE) or "").strip().upper())
         return [TWC_SLOT_URL.format(slot=slot) for slot in region[1]] if region else []

@@ -69,6 +69,7 @@ HA_ONBOARDING_LONGITUDE = 4.8903147
 CONF_PROVIDER = "provider"
 CONF_SOURCE_ID = "source_id"
 CONF_ZONE_ID = "zone_id"
+CONF_BBK_INCLUDE_DWD = "bbk_include_dwd"
 CONF_GPS_LOC = "gps_loc"
 CONF_TRACKER_ENTITY = "tracker_entity"
 CONF_PROVINCE = "province"
@@ -719,3 +720,10 @@ RESTORE_STORAGE_VERSION = 1
 # Coalescing delay before a changed set is written, so a burst of updates in
 # one outbreak costs one write rather than one per reconciliation.
 RESTORE_SAVE_DELAY = 10  # seconds
+
+# Direct, official DWD CAP EVENT status snapshots (German).
+DWD_CAP_URL = (
+    "https://opendata.dwd.de/weather/alerts/cap/{product}_EVENT_STAT/"
+    "Z_CAP_C_EDZW_LATEST_PVW_STATUS_PREMIUMEVENT_{product}_DE.zip"
+)
+DWD_WFS_URL = "https://maps.dwd.de/geoserver/dwd/wfs"

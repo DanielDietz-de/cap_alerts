@@ -11,34 +11,7 @@ from types import MappingProxyType
 from ..conventions import SourceConventions
 from ..icons import INTERNATIONAL_EVENT_SUBSTRINGS, is_english, match_event_substrings
 from ..model import CAPAlert
-
-# DWD ``GROUP`` eventCode → mdi, for the BBK provider's DWD channel (issue
-# #66). The code is the DWD CAP profile's hazard group — language-independent
-# and on every DWD document, where ``event`` is German prose ("SCHWERE
-# STURMBÖEN") and even the English block says "storm-force gusts", which no
-# weather table carries a needle for. Groups not listed fall through to the
-# text tables rather than to the fallback icon.
-_BBK_DWD_GROUP_ICONS: dict[str, str] = {
-    "WIND": "mdi:weather-windy",
-    "TORNADO": "mdi:weather-tornado",
-    "THUNDERSTORM": "mdi:weather-lightning",
-    "RAIN": "mdi:weather-pouring",
-    "HAIL": "mdi:weather-hail",
-    "SNOWFALL": "mdi:snowflake",
-    "ICE": "mdi:snowflake-melt",
-    "GLAZE": "mdi:snowflake-melt",
-    # A "MARKANTE GLÄTTE" warning carries both of these and neither ICE nor
-    # GLAZE, and its English event ("significant icy surfaces") matches no
-    # needle (#415). The parser keeps the last GROUP of a document, so both
-    # are mapped.
-    "SLIPPERINESS": "mdi:snowflake-melt",
-    "BLACK_ICE": "mdi:snowflake-melt",
-    "FROST": "mdi:snowflake-thermometer",
-    "THAW": "mdi:snowflake-melt",
-    "FOG": "mdi:weather-fog",
-    "HEAT": "mdi:weather-sunny-alert",
-    "UV": "mdi:weather-sunny-alert",
-}
+from .dwd_conventions import dwd_icon
 
 # BBK civil-protection needles → mdi, matched against the English event and
 # headline. MoWaS / KATWARN / BIWAPP documents carry a generic ``event``
@@ -105,8 +78,7 @@ def bbk_icon(alert: CAPAlert, event: str) -> str | None:
     """
     if not event:
         return None
-    group = (alert.parameters or {}).get("GROUP", "")
-    if (icon := _BBK_DWD_GROUP_ICONS.get(str(group).strip().upper())) is not None:
+    if (icon := dwd_icon(alert, event)) is not None:
         return icon
     text = f"{event} {_english_headline(alert)}".lower()
     for needle, icon in _BBK_EVENT_SUBSTRINGS:

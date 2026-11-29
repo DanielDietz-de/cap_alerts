@@ -77,6 +77,20 @@ jobs:
           --include='custom_components/cap_alerts/config_flow.py,custom_components/cap_alerts/flows/*'
           --fail-under=100
 
+  reference-core:
+    runs-on: ubuntu-latest
+    name: Reference HA Core & version
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements_smoke.txt
+      - run: python scripts/check_release_version.py
+      - run: pip install -r requirements_smoke.txt
+      - run: python scripts/smoke_core.py
+
   test-floor:
     runs-on: ubuntu-latest
     name: Test (HA floor)

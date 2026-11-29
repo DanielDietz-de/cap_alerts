@@ -98,6 +98,7 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
         "reconfigure_au",
         "reconfigure_geosphere",
         "reconfigure_twc",
+        "reconfigure_dwd",
     ]
 
 
@@ -158,6 +159,10 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
             ],
         ),
         ("reconfigure_twc", ["reconfigure_twc_region", "reconfigure"]),
+        (
+            "reconfigure_dwd",
+            ["reconfigure_dwd_gps_loc", "reconfigure_dwd_cell", "reconfigure"],
+        ),
     ],
 )
 @pytest.mark.asyncio

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026.11.1 (2026-11-29)
+
+First Home Assistant-aligned fork release, based on the upstream 0.9.0-alpha.4 code.
+
+### Added
+- Direct official DWD CAP status provider for fixed GPS coordinates and warning cells.
+- All four CAP weather severity levels, advisories, warning details and area polygons.
+- Explicit BBK DWD-relay option to avoid duplicate weather alerts.
+- HA-aligned versioned Marketplace/HACS release archives and compatibility checks.
+
+### Compatibility
+- Minimum Home Assistant Core 2026.9.0; full suites on 2026.9.0 and 2026.10.4.
+- Reference Core 2026.11.3: real setup, configuration, entities and unload smoke test.
+
 ## 0.8.3 (2026-11-21)
 
 Released from `release/v0.8.x`, not main; both fixes are on main too.

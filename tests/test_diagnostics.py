@@ -1008,3 +1008,15 @@ async def test_reports_what_the_restore_file_did(hass):
         "seeded_at_boot": 3,
         "last_saved": "2026-08-12T10:05:00+00:00",
     }
+
+
+async def test_dwd_endpoints_and_location_are_redacted(hass):
+    for config, product in [
+        ({CONF_GPS_LOC: "51.23,6.78"}, "COMMUNEUNION"),
+        ({CONF_ZONE_ID: "105111000"}, "DISTRICT"),
+    ]:
+        entry = _entry({CONF_PROVIDER: "dwd", **config})
+        payload = await _payload(hass, entry)
+        assert f"/{product}_EVENT_STAT/" in payload["source"]["endpoints"][0]
+        assert "https://maps.dwd.de/geoserver/dwd/wfs" in payload["source"]["endpoints"]
+        assert "51.23,6.78" not in json.dumps(payload)

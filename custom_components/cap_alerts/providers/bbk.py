@@ -86,6 +86,7 @@ from ..const import (
     BBK_ID_PREFIX_CHANNELS,
     BBK_MAPDATA_URL,
     BBK_WARNING_URL,
+    CONF_BBK_INCLUDE_DWD,
     CONF_GPS_LOC,
     CONF_LANGUAGE,
     CONF_ZONE_ID,
@@ -408,12 +409,17 @@ class BBKProvider:
             language, and applies the GPS filter when the scope is a point.
         """
         headers = {"User-Agent": user_agent} if user_agent else None
+        include_dwd = bool(options.get(CONF_BBK_INCLUDE_DWD, True))
         ars = str(config.get(CONF_ZONE_ID, "") or "").strip()
         if ars:
             urls = [BBK_DASHBOARD_URL.format(ars=ars)]
             expires_key = "expires"
         else:
-            urls = [BBK_MAPDATA_URL.format(channel=c) for c in BBK_CHANNELS]
+            urls = [
+                BBK_MAPDATA_URL.format(channel=c)
+                for c in BBK_CHANNELS
+                if include_dwd or c != "dwd"
+            ]
             expires_key = "expiresDate"
 
         payloads = await asyncio.gather(
@@ -443,6 +449,8 @@ class BBKProvider:
                 self._index_warned[url] = True
 
         live = _live_entries(entries)
+        if not include_dwd:
+            live = [entry for entry in live if channel_for(entry.warning_id) != "dwd"]
         if not live:
             return []
 

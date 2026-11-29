@@ -83,6 +83,7 @@ async def test_user_step_lists_every_provider(hass, enable_custom_integrations):
         "au",
         "geosphere",
         "twc",
+        "dwd",
     ]
 
 
@@ -97,6 +98,7 @@ async def test_user_step_lists_every_provider(hass, enable_custom_integrations):
         ("au", ["au_state", "user"]),
         ("geosphere", ["geosphere_gps_loc", "geosphere_gps_tracker", "user"]),
         ("twc", ["twc_region", "user"]),
+        ("dwd", ["dwd_gps_loc", "dwd_cell", "user"]),
     ],
 )
 @pytest.mark.asyncio

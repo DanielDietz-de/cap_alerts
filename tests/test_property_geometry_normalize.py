@@ -349,6 +349,7 @@ providers = st.sampled_from(
         "au",
         "geosphere",
         "twc",
+        "dwd",
         "unlisted",
     ]
 )

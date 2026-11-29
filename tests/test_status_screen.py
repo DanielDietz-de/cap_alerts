@@ -84,6 +84,7 @@ def _field(result, name: str):
         ("bbk", {"zone_id": "095640000000"}),
         ("au", {"province": "NSW"}),
         ("twc", {"province": "HI"}),
+        ("dwd", {"zone_id": "705111001"}),
     ],
 )
 async def test_offered_off_where_the_feed_carries_a_status(
