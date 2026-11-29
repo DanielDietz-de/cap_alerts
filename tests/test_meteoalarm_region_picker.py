@@ -90,6 +90,9 @@ async def _start_region_picker(hass):
         DOMAIN, context={"source": "user"}
     )
     result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "weather_warnings"}
+    )
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "meteoalarm"}
     )
     result = await hass.config_entries.flow.async_configure(

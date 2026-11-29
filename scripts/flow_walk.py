@@ -47,20 +47,26 @@ import urllib.request
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
-PROVIDERS = (
-    "nws",
-    "eccc",
-    "meteoalarm",
-    "wmo",
-    "gdacs",
-    "bbk",
-    "au",
-    "geosphere",
-    "twc",
-    "dwd",
-    "location_status",
+HUB_PURPOSES = (
     "weather_fusion",
+    "weather_warnings",
+    "civil_warnings",
+    "location_status",
 )
+WARNING_CATEGORIES = {
+    "weather_warnings": (
+        "dwd",
+        "meteoalarm",
+        "nws",
+        "eccc",
+        "geosphere",
+        "wmo",
+        "bbk",
+        "user",
+    ),
+    "civil_warnings": ("bbk", "gdacs", "au", "twc", "user"),
+}
+
 
 # Steps that create or update an entry the moment they are selected. The walk
 # refuses to run if any row names one, which is what keeps "read-only" a
@@ -125,14 +131,23 @@ SETUP: dict[str, list[tuple[dict, Expect]]] = {
     "nws": [
         (
             {"next_step_id": "nws"},
-            menu("nws", "nws_zone", "nws_gps_loc", "nws_gps_tracker", "user"),
+            menu(
+                "nws", "nws_home", "nws_zone", "nws_gps_loc", "nws_gps_tracker", "user"
+            ),
         ),
         ({"next_step_id": "nws_zone"}, form("nws_zone", "zone_id")),
     ],
     "eccc": [
         (
             {"next_step_id": "eccc"},
-            menu("eccc", "eccc_province", "eccc_gps_loc", "eccc_gps_tracker", "user"),
+            menu(
+                "eccc",
+                "eccc_home",
+                "eccc_province",
+                "eccc_gps_loc",
+                "eccc_gps_tracker",
+                "user",
+            ),
         ),
         ({"next_step_id": "eccc_province"}, form("eccc_province", "province")),
     ],
@@ -152,6 +167,7 @@ SETUP: dict[str, list[tuple[dict, Expect]]] = {
             {"country": "FR"},
             menu(
                 "meteoalarm_filter",
+                "meteoalarm_home",
                 "meteoalarm_country_only",
                 "meteoalarm_gps_polygon",
                 "meteoalarm_gps_tracker",
@@ -177,6 +193,7 @@ SETUP: dict[str, list[tuple[dict, Expect]]] = {
             {"source_id": "ph-pagasa-en"},
             menu(
                 "wmo_filter",
+                "wmo_home",
                 "wmo_country_wide",
                 "wmo_gps_loc",
                 "wmo_gps_tracker",
@@ -189,14 +206,28 @@ SETUP: dict[str, list[tuple[dict, Expect]]] = {
     "gdacs": [
         (
             {"next_step_id": "gdacs"},
-            menu("gdacs", "gdacs_global", "gdacs_gps_loc", "gdacs_gps_tracker", "user"),
+            menu(
+                "gdacs",
+                "gdacs_home",
+                "gdacs_global",
+                "gdacs_gps_loc",
+                "gdacs_gps_tracker",
+                "user",
+            ),
         ),
         ({"next_step_id": "gdacs_gps_loc"}, form("gdacs_gps_loc", "gps_loc")),
     ],
     "bbk": [
         (
             {"next_step_id": "bbk"},
-            menu("bbk", "bbk_region", "bbk_gps_loc", "bbk_gps_tracker", "user"),
+            menu(
+                "bbk",
+                "bbk_home",
+                "bbk_region",
+                "bbk_gps_loc",
+                "bbk_gps_tracker",
+                "user",
+            ),
         ),
         ({"next_step_id": "bbk_region"}, form("bbk_region", "zone_id")),
     ],
@@ -207,12 +238,21 @@ SETUP: dict[str, list[tuple[dict, Expect]]] = {
     "geosphere": [
         (
             {"next_step_id": "geosphere"},
-            menu("geosphere", "geosphere_gps_loc", "geosphere_gps_tracker", "user"),
+            menu(
+                "geosphere",
+                "geosphere_home",
+                "geosphere_gps_loc",
+                "geosphere_gps_tracker",
+                "user",
+            ),
         ),
         ({"next_step_id": "geosphere_gps_loc"}, form("geosphere_gps_loc", "gps_loc")),
     ],
     "dwd": [
-        ({"next_step_id": "dwd"}, menu("dwd", "dwd_gps_loc", "dwd_cell", "user")),
+        (
+            {"next_step_id": "dwd"},
+            menu("dwd", "dwd_home", "dwd_gps_loc", "dwd_cell", "user"),
+        ),
         ({"next_step_id": "dwd_gps_loc"}, form("dwd_gps_loc", "gps_loc")),
     ],
     "twc": [
@@ -606,18 +646,35 @@ def main() -> int:
             {"handler": "cap_alerts", "show_advanced_options": False},
         )
         opened.append(("setup", res["flow_id"]))
-        assert_step(report, res, menu("user", *PROVIDERS))
+        assert_step(report, res, menu("user", *HUB_PURPOSES))
 
         for provider, rows in SETUP.items():
-            print(f"\n[setup] {provider}")
-            opened += walk(
-                ha,
-                report,
-                "setup",
-                rows,
-                {"handler": "cap_alerts", "show_advanced_options": False},
-                args.skip_network,
-            )
+            categories = [
+                category
+                for category, providers in WARNING_CATEGORIES.items()
+                if provider in providers
+            ] or [None]
+            for category in categories:
+                path = (
+                    [
+                        (
+                            {"next_step_id": category},
+                            menu(category, *WARNING_CATEGORIES[category]),
+                        ),
+                        *rows,
+                    ]
+                    if category is not None
+                    else rows
+                )
+                print(f"\n[setup] {category or 'hub'} / {provider}")
+                opened += walk(
+                    ha,
+                    report,
+                    "setup",
+                    path,
+                    {"handler": "cap_alerts", "show_advanced_options": False},
+                    args.skip_network,
+                )
 
         for provider, rows in RECONFIGURE.items():
             print(f"\n[reconfigure] {provider}")

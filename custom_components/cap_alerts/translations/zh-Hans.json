@@ -2,14 +2,38 @@
   "config": {
     "step": {
       "user": {
-        "title": "CAP 警报",
+        "title": "添加 CAP 警报中心",
+        "description": "选择要配置的功能。天气数据与官方警报分开；创建综合警报状态前请先配置警报来源。",
         "menu_options": {
-          "nws": "美国国家气象局 (NWS)",
-          "eccc": "加拿大环境部 (ECCC)",
-          "meteoalarm": "MeteoAlarm (欧洲)",
-          "wmo": "世界气象组织 (WMO) 恶劣天气",
-          "dwd": "DWD（德国气象局）",
-          "location_status": "Location status"
+          "weather_fusion": "天气数据与预报",
+          "weather_warnings": "气象警报",
+          "civil_warnings": "民防与灾害警报",
+          "location_status": "综合警报状态"
+        }
+      },
+      "weather_warnings": {
+        "title": "气象警报",
+        "description": "选择所在地区的官方气象警报来源，而非天气预报。德国建议直接使用 DWD；MeteoAlarm 和 BBK 可能转发相同的警报。BBK 也提供民防警报。若同一地点已配置 DWD，可在 BBK 选项中关闭 DWD 转发。",
+        "menu_options": {
+          "dwd": "DWD（德国）— 官方气象警报",
+          "meteoalarm": "MeteoAlarm（欧洲）— 各国气象警报",
+          "nws": "美国国家气象局（美国）— 气象警报",
+          "eccc": "加拿大环境部（加拿大）— 气象与紧急警报",
+          "geosphere": "GeoSphere Austria（奥地利）— 气象警报",
+          "wmo": "世界气象组织（国际）— 各国恶劣天气警报",
+          "bbk": "BBK / NINA（德国）— 民防与恶劣天气转发",
+          "user": "返回中心选择"
+        }
+      },
+      "civil_warnings": {
+        "title": "民防与灾害警报",
+        "description": "选择民防或灾害警报来源。BBK 同时转发严重 DWD 警报；每个地点只需配置一次 BBK。若同一地点已直接配置 DWD，可关闭 BBK 的 DWD 转发。",
+        "menu_options": {
+          "bbk": "BBK / NINA（德国）— 民防、洪水与恶劣天气",
+          "gdacs": "GDACS（全球）— 自然灾害",
+          "au": "澳大利亚州级机构 — 火灾与紧急警报",
+          "twc": "美国海啸预警中心 — 海啸警报",
+          "user": "返回中心选择"
         }
       },
       "nws": {
@@ -19,7 +43,7 @@
           "nws_zone": "区域 ID",
           "nws_gps_loc": "GPS 坐标",
           "nws_gps_tracker": "GPS 追踪器实体",
-          "user": "返回提供方列表"
+          "user": "返回中心选择"
         }
       },
       "nws_zone": {
@@ -53,7 +77,7 @@
           "eccc_province": "省份",
           "eccc_gps_loc": "GPS 坐标",
           "eccc_gps_tracker": "GPS 追踪器实体",
-          "user": "返回提供方列表"
+          "user": "返回中心选择"
         }
       },
       "eccc_province": {
@@ -86,7 +110,7 @@
         "menu_options": {
           "meteoalarm_country": "固定国家",
           "meteoalarm_country_source": "GPS 追踪器 + 国家来源（完全移动）",
-          "user": "返回提供方列表"
+          "user": "返回中心选择"
         }
       },
       "meteoalarm_country": {
@@ -184,12 +208,12 @@
       "reconfigure": {
         "title": "重新配置 CAP 警报",
         "menu_options": {
-          "reconfigure_nws": "美国国家气象局 (NWS)",
-          "reconfigure_eccc": "加拿大环境部 (ECCC)",
-          "reconfigure_meteoalarm": "MeteoAlarm (欧洲)",
-          "reconfigure_wmo": "世界气象组织 (WMO) 恶劣天气",
-          "reconfigure_dwd": "DWD（德国气象局）",
-          "reconfigure_location_status": "Location status"
+          "reconfigure_nws": "美国国家气象局（美国）— 气象警报",
+          "reconfigure_eccc": "加拿大环境部（加拿大）— 气象与紧急警报",
+          "reconfigure_meteoalarm": "MeteoAlarm（欧洲）— 各国气象警报",
+          "reconfigure_wmo": "世界气象组织（国际）— 各国恶劣天气警报",
+          "reconfigure_dwd": "DWD（德国）— 官方气象警报",
+          "reconfigure_location_status": "综合警报状态"
         }
       },
       "reconfigure_nws": {
@@ -385,7 +409,7 @@
           "dwd_home": "Home Assistant 家庭位置（推荐）",
           "dwd_gps_loc": "固定 GPS 坐标",
           "dwd_cell": "预警区域编号",
-          "user": "返回数据源列表"
+          "user": "返回中心选择"
         }
       },
       "dwd_gps_loc": {
@@ -434,19 +458,19 @@
         }
       },
       "location_status": {
-        "title": "Location status",
-        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "title": "综合警报状态",
+        "description": "合并同一固定地点已配置的警报来源。选择该地点的所有必要来源。缺少来源或数据过期时不能报告解除警报。这不会新增警报源或天气预报。",
         "data": {
-          "location_name": "Location name",
-          "location_sources": "Required source entries"
+          "location_name": "地点名称",
+          "location_sources": "必要的警报来源"
         }
       },
       "reconfigure_location_status": {
-        "title": "Location status",
-        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "title": "综合警报状态",
+        "description": "合并同一固定地点已配置的警报来源。选择该地点的所有必要来源。缺少来源或数据过期时不能报告解除警报。这不会新增警报源或天气预报。",
         "data": {
-          "location_name": "Location name",
-          "location_sources": "Required source entries"
+          "location_name": "地点名称",
+          "location_sources": "必要的警报来源"
         }
       },
       "bbk_home": {
@@ -520,7 +544,7 @@
           "bbk_region": "地区（官方地区代码）",
           "bbk_gps_loc": "GPS 坐标",
           "bbk_gps_tracker": "GPS 跟踪实体",
-          "user": "返回"
+          "user": "返回中心选择"
         }
       },
       "reconfigure_bbk": {
@@ -540,7 +564,7 @@
           "gdacs_global": "全球",
           "gdacs_gps_loc": "GPS 坐标",
           "gdacs_gps_tracker": "GPS 跟踪实体",
-          "user": "返回"
+          "user": "返回中心选择"
         }
       },
       "reconfigure_gdacs": {
@@ -559,7 +583,7 @@
           "geosphere_home": "Home Assistant 家庭位置（推荐）",
           "geosphere_gps_loc": "GPS 坐标",
           "geosphere_gps_tracker": "GPS 跟踪实体",
-          "user": "返回"
+          "user": "返回中心选择"
         }
       },
       "reconfigure_geosphere": {
@@ -569,6 +593,34 @@
           "reconfigure_geosphere_gps_loc": "GPS 坐标",
           "reconfigure_geosphere_gps_tracker": "GPS 跟踪实体",
           "reconfigure": "返回"
+        }
+      },
+      "weather_fusion": {
+        "title": "天气数据与预报",
+        "description": "将当前天气和预报合并为家庭的一个 Home Assistant 天气实体。可选择 Open-Meteo、通过 Bright Sky 获取的 DWD 观测和雷达数据、现有天气实体或本地传感器。此功能不获取官方警报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。搬家后请重新配置固定来源。",
+        "data": {
+          "open_meteo": "使用 Open-Meteo（非商业 API）",
+          "weather_entities": "原生天气来源（优先顺序）",
+          "radar_type_entity": "DWD 降水类型传感器（需要额外状态属性）",
+          "moon_entity": "月相传感器",
+          "local_temperature_entity": "本地室外温度传感器",
+          "open_model": "Open-Meteo 模型",
+          "bright_sky": "通过 Bright Sky 获取 DWD 气象站数据",
+          "bright_sky_radar": "通过 Bright Sky 获取 DWD 雷达数据"
+        }
+      },
+      "reconfigure_weather_fusion": {
+        "title": "重新配置天气数据与预报",
+        "description": "将当前天气和预报合并为家庭的一个 Home Assistant 天气实体。可选择 Open-Meteo、通过 Bright Sky 获取的 DWD 观测和雷达数据、现有天气实体或本地传感器。此功能不获取官方警报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。搬家后请重新配置固定来源。",
+        "data": {
+          "open_meteo": "使用 Open-Meteo（非商业 API）",
+          "weather_entities": "原生天气来源（优先顺序）",
+          "radar_type_entity": "DWD 降水类型传感器（需要额外状态属性）",
+          "moon_entity": "月相传感器",
+          "local_temperature_entity": "本地室外温度传感器",
+          "open_model": "Open-Meteo 模型",
+          "bright_sky": "通过 Bright Sky 获取 DWD 气象站数据",
+          "bright_sky_radar": "通过 Bright Sky 获取 DWD 雷达数据"
         }
       }
     },

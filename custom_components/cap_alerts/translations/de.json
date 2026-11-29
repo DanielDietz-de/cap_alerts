@@ -1,0 +1,326 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "CAP Alerts – Hub hinzufügen",
+        "description": "Wähle die Funktion, die du einrichten möchtest. Wetterdaten sind von amtlichen Warnungen getrennt. Richte zuerst die Warnquellen ein, bevor du eine zusammengefasste Warnlage erstellst.",
+        "menu_options": {
+          "weather_fusion": "Wetterdaten und Vorhersagen",
+          "weather_warnings": "Wetterwarnungen",
+          "civil_warnings": "Bevölkerungs- und Gefahrenwarnungen",
+          "location_status": "Zusammengefasste Warnlage"
+        }
+      },
+      "weather_warnings": {
+        "title": "Wetterwarnungen",
+        "description": "Wähle eine Warnquelle für deine Region. Hier geht es um amtliche Warnmeldungen, nicht um Wettervorhersagen. Für Deutschland empfiehlt sich der direkte DWD. MeteoAlarm und BBK können dieselben Warnungen weiterleiten. BBK liefert zusätzlich Bevölkerungswarnungen. Bei direktem DWD für denselben Standort kann die DWD-Weiterleitung in den BBK-Optionen deaktiviert werden.",
+        "menu_options": {
+          "dwd": "DWD (Deutschland) – Amtliche Wetterwarnungen",
+          "meteoalarm": "MeteoAlarm (Europa) – Nationale Wetterwarnungen",
+          "nws": "National Weather Service (USA) – Wetterwarnungen",
+          "eccc": "Environment Canada (Kanada) – Wetter- und Gefahrenwarnungen",
+          "geosphere": "GeoSphere Austria (Österreich) – Wetterwarnungen",
+          "wmo": "WMO (international) – Nationale Unwetterwarnungen",
+          "bbk": "BBK / NINA (Deutschland) – Bevölkerungsschutz und Unwetterweiterleitung",
+          "user": "Zurück zur Hub-Auswahl"
+        }
+      },
+      "civil_warnings": {
+        "title": "Bevölkerungs- und Gefahrenwarnungen",
+        "description": "Wähle eine Quelle für Bevölkerungsschutz oder Katastrophenwarnungen. BBK leitet zusätzlich schwere DWD-Warnungen weiter. Richte BBK pro Standort nur einmal ein, nicht in beiden Kategorien. Bei direktem DWD für denselben Standort kann die DWD-Weiterleitung in den BBK-Optionen deaktiviert werden.",
+        "menu_options": {
+          "bbk": "BBK / NINA (Deutschland) – Bevölkerungsschutz, Hochwasser und Unwetter",
+          "gdacs": "GDACS (weltweit) – Naturkatastrophen",
+          "au": "Australische Landesdienste – Brand- und Notfallwarnungen",
+          "twc": "U.S. Tsunami Warning Centers (USA) – Tsunamiwarnungen",
+          "user": "Zurück zur Hub-Auswahl"
+        }
+      },
+      "weather_fusion": {
+        "title": "Wetterdaten und Vorhersagen",
+        "description": "Führe aktuelles Wetter und Vorhersagen in einer Wetterentität für deinen Home-Assistant-Heimatstandort zusammen. Wähle Open-Meteo, DWD-Beobachtungs- und Radardaten über Bright Sky, vorhandene Wetterentitäten oder lokale Sensoren desselben Standorts. Diese Funktion ruft keine amtlichen Warnmeldungen ab. Open-Meteo und Bright Sky erhalten nur bei Aktivierung gerundete Heimatkoordinaten über ihre öffentlichen APIs. Bright Sky unterstützt Deutschland. Konfiguriere ortsfeste Quellen nach einem Umzug erneut.",
+        "data": {
+          "open_meteo": "Open-Meteo verwenden (nicht kommerzielle API)",
+          "weather_entities": "Vorhandene Wetterentitäten (Prioritätsreihenfolge)",
+          "radar_type_entity": "DWD-Niederschlagsart-Sensor (zusätzliche Zustandsattribute erforderlich)",
+          "moon_entity": "Mondphasensensor",
+          "local_temperature_entity": "Lokaler Außentemperatursensor",
+          "open_model": "Open-Meteo-Wettermodell",
+          "bright_sky": "DWD-Wetterstationsdaten über Bright Sky",
+          "bright_sky_radar": "DWD-Radar über Bright Sky"
+        }
+      },
+      "reconfigure_weather_fusion": {
+        "title": "Wetterdaten und Vorhersagen neu konfigurieren",
+        "description": "Führe aktuelles Wetter und Vorhersagen in einer Wetterentität für deinen Home-Assistant-Heimatstandort zusammen. Wähle Open-Meteo, DWD-Beobachtungs- und Radardaten über Bright Sky, vorhandene Wetterentitäten oder lokale Sensoren desselben Standorts. Diese Funktion ruft keine amtlichen Warnmeldungen ab. Open-Meteo und Bright Sky erhalten nur bei Aktivierung gerundete Heimatkoordinaten über ihre öffentlichen APIs. Bright Sky unterstützt Deutschland. Konfiguriere ortsfeste Quellen nach einem Umzug erneut.",
+        "data": {
+          "open_meteo": "Open-Meteo verwenden (nicht kommerzielle API)",
+          "weather_entities": "Vorhandene Wetterentitäten (Prioritätsreihenfolge)",
+          "radar_type_entity": "DWD-Niederschlagsart-Sensor (zusätzliche Zustandsattribute erforderlich)",
+          "moon_entity": "Mondphasensensor",
+          "local_temperature_entity": "Lokaler Außentemperatursensor",
+          "open_model": "Open-Meteo-Wettermodell",
+          "bright_sky": "DWD-Wetterstationsdaten über Bright Sky",
+          "bright_sky_radar": "DWD-Radar über Bright Sky"
+        }
+      },
+      "location_status": {
+        "title": "Zusammengefasste Warnlage",
+        "description": "Führe bereits konfigurierte Warnquellen für einen festen Standort zusammen. Wähle alle erforderlichen Quellen für diesen Standort aus. Fehlende oder veraltete Quellen verhindern eine Entwarnung. Diese Funktion fügt keine eigene Warnquelle oder Wettervorhersage hinzu.",
+        "data": {
+          "location_name": "Standortname",
+          "location_sources": "Erforderliche Warnquellen"
+        }
+      },
+      "reconfigure_location_status": {
+        "title": "Zusammengefasste Warnlage",
+        "description": "Führe bereits konfigurierte Warnquellen für einen festen Standort zusammen. Wähle alle erforderlichen Quellen für diesen Standort aus. Fehlende oder veraltete Quellen verhindern eine Entwarnung. Diese Funktion fügt keine eigene Warnquelle oder Wettervorhersage hinzu.",
+        "data": {
+          "location_name": "Standortname",
+          "location_sources": "Erforderliche Warnquellen"
+        }
+      },
+      "reconfigure": {
+        "title": "CAP Alerts neu konfigurieren",
+        "menu_options": {
+          "reconfigure_nws": "National Weather Service (USA) – Wetterwarnungen",
+          "reconfigure_eccc": "Environment Canada (Kanada) – Wetter- und Gefahrenwarnungen",
+          "reconfigure_meteoalarm": "MeteoAlarm (Europa) – Nationale Wetterwarnungen",
+          "reconfigure_wmo": "WMO (international) – Nationale Unwetterwarnungen",
+          "reconfigure_gdacs": "GDACS (weltweit) – Naturkatastrophen",
+          "reconfigure_bbk": "BBK / NINA (Deutschland) – Bevölkerungsschutz, Hochwasser und Unwetter",
+          "reconfigure_au": "Australische Landesdienste – Brand- und Notfallwarnungen",
+          "reconfigure_geosphere": "GeoSphere Austria (Österreich) – Wetterwarnungen",
+          "reconfigure_twc": "U.S. Tsunami Warning Centers (USA) – Tsunamiwarnungen",
+          "reconfigure_dwd": "DWD (Deutschland) – Amtliche Wetterwarnungen",
+          "reconfigure_location_status": "Zusammengefasste Warnlage"
+        }
+      },
+      "bbk_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "reconfigure_bbk_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "dwd_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "reconfigure_dwd_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "eccc_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "reconfigure_eccc_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "gdacs_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "reconfigure_gdacs_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "geosphere_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "reconfigure_geosphere_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "meteoalarm_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "reconfigure_meteoalarm_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "nws_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "reconfigure_nws_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "wmo_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "reconfigure_wmo_home": {
+        "title": "In Home Assistant hinterlegten Heimatstandort verwenden",
+        "description": "Verwendet den bereits in Home Assistant konfigurierten Heimatstandort. Du musst keine Koordinaten eingeben. Bei Änderung des Heimatstandorts wird die Warnquelle erneut geprüft. Bei länder- oder behördenspezifischen Feeds bleibt die ausgewählte Quelle unverändert."
+      },
+      "dwd": {
+        "title": "DWD – Warnstandort",
+        "menu_options": {
+          "dwd_home": "Home-Assistant-Heimatstandort (empfohlen)",
+          "dwd_gps_loc": "Feste GPS-Koordinaten",
+          "dwd_cell": "Warnzellen-ID",
+          "user": "Zurück zur Hub-Auswahl"
+        }
+      },
+      "bbk": {
+        "title": "BBK / NINA – Warnstandort",
+        "menu_options": {
+          "bbk_home": "Home-Assistant-Heimatstandort (empfohlen)",
+          "bbk_region": "Landkreis / kreisfreie Stadt (Regionalschlüssel)",
+          "bbk_gps_loc": "GPS-Koordinaten",
+          "bbk_gps_tracker": "GPS-Tracker-Entität",
+          "user": "Zurück zur Hub-Auswahl"
+        }
+      },
+      "reconfigure_dwd": {
+        "title": "DWD – Warnstandort",
+        "menu_options": {
+          "reconfigure_dwd_home": "Home-Assistant-Heimatstandort (empfohlen)",
+          "reconfigure_dwd_gps_loc": "Feste GPS-Koordinaten",
+          "reconfigure_dwd_cell": "Warnzellen-ID",
+          "reconfigure": "Zurück zur Warnquellenauswahl"
+        }
+      },
+      "reconfigure_bbk": {
+        "title": "BBK / NINA – Warnstandort",
+        "menu_options": {
+          "reconfigure_bbk_home": "Home-Assistant-Heimatstandort (empfohlen)",
+          "reconfigure_bbk_region": "Landkreis / kreisfreie Stadt (Regionalschlüssel)",
+          "reconfigure_bbk_gps_loc": "GPS-Koordinaten",
+          "reconfigure_bbk_gps_tracker": "GPS-Tracker-Entität",
+          "reconfigure": "Zurück zur Warnquellenauswahl"
+        }
+      },
+      "dwd_gps_loc": {
+        "title": "DWD – Fester GPS-Standort",
+        "data": {
+          "gps_loc": "GPS-Koordinaten"
+        },
+        "data_description": {
+          "gps_loc": "Breitengrad, Längengrad in Deutschland. Mit dem Home-Assistant-Heimatstandort vorbelegt. Der feste Punkt wird an den offiziellen DWD-Dienst zur Auflösung der lokalen Warnzelle gesendet."
+        }
+      },
+      "dwd_cell": {
+        "title": "DWD – Warnzelle",
+        "data": {
+          "zone_id": "Warnzellen-ID"
+        },
+        "data_description": {
+          "zone_id": "Neunstellige offizielle DWD-WARNCELLID für Gemeinde, Landkreis, Binnensee oder Küstenregion."
+        }
+      },
+      "bbk_region": {
+        "title": "BBK – Landkreis / kreisfreie Stadt",
+        "data": {
+          "zone_id": "Amtlicher Regionalschlüssel (ARS)"
+        },
+        "data_description": {
+          "zone_id": "Amtlicher Regionalschlüssel, 5 bis 12 Ziffern (z. B. 09564). Warnmeldungen gelten auf Kreisebene; Gemeindeschlüssel werden zum Kreis erweitert. MoWaS, KATWARN, BIWAPP, LHP-Hochwasser und optional weitergeleitete DWD-Warnungen ab Stufe 3. Bei direktem DWD für denselben Standort kann die DWD-Weiterleitung in den BBK-Optionen deaktiviert werden."
+        }
+      },
+      "bbk_gps_loc": {
+        "title": "BBK – GPS-Standort",
+        "data": {
+          "gps_loc": "GPS-Koordinaten"
+        },
+        "data_description": {
+          "gps_loc": "Breitengrad, Längengrad (z. B. 52.5200,13.4050). Ruft die bundesweiten Kanalübersichten ab und behält Warnungen, deren Polygon den Standort enthält."
+        }
+      },
+      "bbk_gps_tracker": {
+        "title": "BBK – GPS-Tracker",
+        "data": {
+          "tracker_entity": "Tracker-Entität"
+        }
+      },
+      "reconfigure_dwd_gps_loc": {
+        "title": "DWD – Fester GPS-Standort",
+        "data": {
+          "gps_loc": "GPS-Koordinaten"
+        },
+        "data_description": {
+          "gps_loc": "Breitengrad, Längengrad in Deutschland. Mit dem Home-Assistant-Heimatstandort vorbelegt. Der feste Punkt wird an den offiziellen DWD-Dienst zur Auflösung der lokalen Warnzelle gesendet."
+        }
+      },
+      "reconfigure_dwd_cell": {
+        "title": "DWD – Warnzelle",
+        "data": {
+          "zone_id": "Warnzellen-ID"
+        },
+        "data_description": {
+          "zone_id": "Neunstellige offizielle DWD-WARNCELLID für Gemeinde, Landkreis, Binnensee oder Küstenregion."
+        }
+      },
+      "reconfigure_bbk_region": {
+        "title": "BBK – Landkreis / kreisfreie Stadt",
+        "data": {
+          "zone_id": "Amtlicher Regionalschlüssel (ARS)"
+        },
+        "data_description": {
+          "zone_id": "Amtlicher Regionalschlüssel, 5 bis 12 Ziffern (z. B. 09564). Warnmeldungen gelten auf Kreisebene; Gemeindeschlüssel werden zum Kreis erweitert. MoWaS, KATWARN, BIWAPP, LHP-Hochwasser und optional weitergeleitete DWD-Warnungen ab Stufe 3. Bei direktem DWD für denselben Standort kann die DWD-Weiterleitung in den BBK-Optionen deaktiviert werden."
+        }
+      },
+      "reconfigure_bbk_gps_loc": {
+        "title": "BBK – GPS-Standort",
+        "data": {
+          "gps_loc": "GPS-Koordinaten"
+        },
+        "data_description": {
+          "gps_loc": "Breitengrad, Längengrad (z. B. 52.5200,13.4050). Ruft die bundesweiten Kanalübersichten ab und behält Warnungen, deren Polygon den Standort enthält."
+        }
+      },
+      "reconfigure_bbk_gps_tracker": {
+        "title": "BBK – GPS-Tracker",
+        "data": {
+          "tracker_entity": "Tracker-Entität"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zur Warn- oder Wetterquelle fehlgeschlagen.",
+      "invalid_bbk_region": "Ungültiger Regionalschlüssel. Gib 5 bis 12 Ziffern ein (z. B. 09564).",
+      "invalid_gps": "Ungültige GPS-Koordinaten. Gib Breitengrad,Längengrad ein.",
+      "invalid_zone": "Ungültiges Warnzellen- oder Gebietsschlüsselformat.",
+      "unknown_bbk_region": "warnung.bund.de kennt keinen Landkreis unter diesem Regionalschlüssel. Prüfe den Schlüssel in der NINA-App.",
+      "dwd_unknown_location": "Der DWD konnte keine Warnzelle für diesen Standort finden.",
+      "invalid_location_sources": "Wähle einen Namen und mindestens eine gültige feste Warnquelle (maximal 12).",
+      "home_location_unavailable": "In Home Assistant ist kein gültiger Heimatstandort hinterlegt. Konfiguriere ihn zuerst in den Einstellungen.",
+      "home_location_changed": "Der Heimatstandort hat sich während der Prüfung geändert. Bitte bestätige ihn erneut.",
+      "mixed_location_scopes": "Wähle entweder nur Quellen, die dem Heimatstandort folgen, oder nur Quellen mit festem Standort.",
+      "home_location_country_mismatch": "Das hinterlegte Heimatland stimmt nicht mit der gewählten oder zuvor bestätigten Quelle überein. Wähle den richtigen Anbieter oder das richtige Land und bestätige erneut.",
+      "invalid_weather_sources": "Wähle mindestens eine gültige Wetterquelle für denselben Standort. Rekursive CAP- oder nicht unterstützte Entitäten sind nicht zulässig.",
+      "radar_timestamp_required": "Aktiviere zusätzliche Zustandsattribute in DWD Precipitation und warte, bis der Niederschlagsart-Sensor source_timestamp veröffentlicht. Wähle ihn dann erneut aus."
+    },
+    "abort": {
+      "already_configured": "Dieser Standort ist bereits eingerichtet. Konfiguriere den vorhandenen Eintrag neu, statt einen zweiten für denselben Bereich anzulegen.",
+      "reconfigure_successful": "Konfiguration erfolgreich aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "scan_interval": "Abrufintervall (Sekunden)",
+          "timeout": "API-Zeitlimit (Sekunden)",
+          "language": "Sprache",
+          "bbk_include_dwd": "Weitergeleitete DWD-Wetterwarnungen einbeziehen",
+          "include_test_messages": "Testmeldungen einbeziehen",
+          "geocode_prefixes": "Gebietsschlüssel (Präfixabgleich)"
+        },
+        "data_description": {
+          "bbk_include_dwd": "Nur deaktivieren, wenn ein direkter DWD-Eintrag denselben Standort abdeckt, um doppelte Wetterwarnungen zu vermeiden. Bevölkerungsschutz- und Hochwasserkanäle bleiben aktiv."
+        }
+      }
+    },
+    "abort": {
+      "location_reconfigure_only": "Ändere erforderliche Quellen über Neu konfigurieren."
+    }
+  }
+}

@@ -122,23 +122,42 @@ class CAPAlertsFlowHandler(
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Provider selection menu."""
+        """Choose the purpose of the new hub before choosing a source."""
         return self.async_show_menu(
             step_id="user",
             menu_options=[
+                "weather_fusion",
+                "weather_warnings",
+                "civil_warnings",
+                "location_status",
+            ],
+        )
+
+    async def async_step_weather_warnings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """List providers that deliver weather warnings, not forecasts."""
+        return self.async_show_menu(
+            step_id="weather_warnings",
+            menu_options=[
+                "dwd",
+                "meteoalarm",
                 "nws",
                 "eccc",
-                "meteoalarm",
-                "wmo",
-                "gdacs",
-                "bbk",
-                "au",
                 "geosphere",
-                "twc",
-                "dwd",
-                "location_status",
-                "weather_fusion",
+                "wmo",
+                "bbk",
+                "user",
             ],
+        )
+
+    async def async_step_civil_warnings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """List providers that deliver public safety and disaster warnings."""
+        return self.async_show_menu(
+            step_id="civil_warnings",
+            menu_options=["bbk", "gdacs", "au", "twc", "user"],
         )
 
     # ── Reconfigure flow ──

@@ -352,6 +352,9 @@ async def test_the_form_reports_an_unknown_zone(
         DOMAIN, context={"source": "user"}
     )
     result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "weather_warnings"}
+    )
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "nws"}
     )
     result = await hass.config_entries.flow.async_configure(
@@ -375,6 +378,9 @@ async def test_a_validated_zone_still_creates_the_entry(
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": "user"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "weather_warnings"}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "nws"}
@@ -402,6 +408,9 @@ async def test_an_unreachable_service_does_not_block_setup_permanently(
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": "user"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "weather_warnings"}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "nws"}
@@ -460,6 +469,9 @@ async def test_the_form_reports_an_unserved_point(
         DOMAIN, context={"source": "user"}
     )
     result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "weather_warnings"}
+    )
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "nws"}
     )
     result = await hass.config_entries.flow.async_configure(
@@ -483,6 +495,9 @@ async def test_a_validated_point_still_creates_the_entry(
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": "user"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "weather_warnings"}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "nws"}

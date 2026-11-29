@@ -51,6 +51,9 @@ async def test_static_scope(
             DOMAIN, context={"source": "user"}
         )
         prefix = ""
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "weather_warnings"}
+        )
     for step in (prefix + "dwd", prefix + "dwd_" + mode):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": step}

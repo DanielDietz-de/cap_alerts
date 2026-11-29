@@ -2,20 +2,38 @@
   "config": {
     "step": {
       "user": {
-        "title": "CAP Alerts",
+        "title": "Add CAP Alerts hub",
+        "description": "Choose what you want to configure. Weather data is separate from official warnings; set up warning sources before creating a combined warning status.",
         "menu_options": {
-          "nws": "National Weather Service (US)",
-          "eccc": "Environment Canada",
-          "meteoalarm": "MeteoAlarm (Europe)",
-          "wmo": "WMO Severe Weather",
-          "gdacs": "GDACS Global Disasters",
-          "bbk": "BBK / NINA (Germany)",
-          "au": "Australia (state fire and emergency services)",
-          "geosphere": "GeoSphere Austria",
-          "twc": "U.S. Tsunami Warning Centers",
-          "dwd": "DWD (Germany)",
-          "location_status": "Location status",
-          "weather_fusion": "Weather fusion (optional)"
+          "weather_fusion": "Weather data and forecasts",
+          "weather_warnings": "Weather warnings",
+          "civil_warnings": "Civil protection and hazard warnings",
+          "location_status": "Combined warning status"
+        }
+      },
+      "weather_warnings": {
+        "title": "Weather warnings",
+        "description": "Choose a warning provider for your region. These are official warning feeds, not forecasts. In Germany, prefer direct DWD warnings; MeteoAlarm and BBK can relay the same warnings. BBK also provides civil protection alerts. If using direct DWD for the same location, disable the DWD relay in BBK options.",
+        "menu_options": {
+          "dwd": "DWD (Germany) — official weather warnings",
+          "meteoalarm": "MeteoAlarm (Europe) — national weather warnings",
+          "nws": "National Weather Service (US) — weather warnings",
+          "eccc": "Environment Canada (Canada) — weather and emergency alerts",
+          "geosphere": "GeoSphere Austria — weather warnings",
+          "wmo": "WMO (international) — national severe weather feeds",
+          "bbk": "BBK / NINA (Germany) — civil protection and severe weather relay",
+          "user": "Back to hub selection"
+        }
+      },
+      "civil_warnings": {
+        "title": "Civil protection and hazard warnings",
+        "description": "Choose a civil protection or disaster warning source for your region. BBK also relays severe DWD warnings; select it once per location, not separately in each category. For Germany, the DWD relay can be disabled when direct DWD covers the same location.",
+        "menu_options": {
+          "bbk": "BBK / NINA (Germany) — civil protection, floods and severe weather",
+          "gdacs": "GDACS (worldwide) — natural disasters",
+          "au": "Australian state services — fire and emergency warnings",
+          "twc": "U.S. Tsunami Warning Centers — tsunami alerts",
+          "user": "Back to hub selection"
         }
       },
       "nws": {
@@ -25,7 +43,7 @@
           "nws_zone": "Zone ID",
           "nws_gps_loc": "GPS Coordinates",
           "nws_gps_tracker": "GPS Tracker Entity",
-          "user": "Back to provider list"
+          "user": "Back to hub selection"
         }
       },
       "nws_zone": {
@@ -59,7 +77,7 @@
           "eccc_province": "Province",
           "eccc_gps_loc": "GPS Coordinates",
           "eccc_gps_tracker": "GPS Tracker Entity",
-          "user": "Back to provider list"
+          "user": "Back to hub selection"
         }
       },
       "eccc_province": {
@@ -92,7 +110,7 @@
         "menu_options": {
           "meteoalarm_country": "Fixed country",
           "meteoalarm_country_source": "GPS Tracker + Country Source (fully mobile)",
-          "user": "Back to provider list"
+          "user": "Back to hub selection"
         }
       },
       "meteoalarm_country": {
@@ -194,7 +212,7 @@
           "gdacs_global": "All alerts (worldwide)",
           "gdacs_gps_loc": "GPS Coordinates",
           "gdacs_gps_tracker": "GPS Tracker Entity",
-          "user": "Back to provider list"
+          "user": "Back to hub selection"
         }
       },
       "gdacs_gps_loc": {
@@ -219,7 +237,7 @@
           "bbk_region": "District (Regionalschlüssel)",
           "bbk_gps_loc": "GPS Coordinates",
           "bbk_gps_tracker": "GPS Tracker Entity",
-          "user": "Back to provider list"
+          "user": "Back to hub selection"
         }
       },
       "bbk_region": {
@@ -250,7 +268,7 @@
         "title": "Australia Location Scope",
         "menu_options": {
           "au_state": "State",
-          "user": "Back to provider list"
+          "user": "Back to hub selection"
         }
       },
       "au_state": {
@@ -268,7 +286,7 @@
           "geosphere_home": "Home Assistant home location (recommended)",
           "geosphere_gps_loc": "GPS Coordinates",
           "geosphere_gps_tracker": "GPS Tracker Entity",
-          "user": "Back to provider list"
+          "user": "Back to hub selection"
         }
       },
       "geosphere_gps_loc": {
@@ -293,7 +311,7 @@
         "title": "Tsunami Location Scope",
         "menu_options": {
           "twc_region": "Region",
-          "user": "Back to provider list"
+          "user": "Back to hub selection"
         }
       },
       "twc_region": {
@@ -308,17 +326,17 @@
       "reconfigure": {
         "title": "Reconfigure CAP Alerts",
         "menu_options": {
-          "reconfigure_nws": "National Weather Service (US)",
-          "reconfigure_eccc": "Environment Canada",
-          "reconfigure_meteoalarm": "MeteoAlarm (Europe)",
-          "reconfigure_wmo": "WMO Severe Weather",
-          "reconfigure_gdacs": "GDACS Global Disasters",
-          "reconfigure_bbk": "BBK / NINA (Germany)",
-          "reconfigure_au": "Australia (state fire and emergency services)",
-          "reconfigure_geosphere": "GeoSphere Austria",
-          "reconfigure_twc": "U.S. Tsunami Warning Centers",
-          "reconfigure_dwd": "DWD (Germany)",
-          "reconfigure_location_status": "Location status"
+          "reconfigure_nws": "National Weather Service (US) — weather warnings",
+          "reconfigure_eccc": "Environment Canada (Canada) — weather and emergency alerts",
+          "reconfigure_meteoalarm": "MeteoAlarm (Europe) — national weather warnings",
+          "reconfigure_wmo": "WMO (international) — national severe weather feeds",
+          "reconfigure_gdacs": "GDACS (worldwide) — natural disasters",
+          "reconfigure_bbk": "BBK / NINA (Germany) — civil protection, floods and severe weather",
+          "reconfigure_au": "Australian state services — fire and emergency warnings",
+          "reconfigure_geosphere": "GeoSphere Austria — weather warnings",
+          "reconfigure_twc": "U.S. Tsunami Warning Centers — tsunami alerts",
+          "reconfigure_dwd": "DWD (Germany) — official weather warnings",
+          "reconfigure_location_status": "Combined warning status"
         }
       },
       "reconfigure_nws": {
@@ -632,7 +650,7 @@
           "dwd_home": "Home Assistant home location (recommended)",
           "dwd_gps_loc": "Fixed GPS coordinates",
           "dwd_cell": "Warning cell ID",
-          "user": "Back to provider list"
+          "user": "Back to hub selection"
         }
       },
       "dwd_gps_loc": {
@@ -681,16 +699,16 @@
         }
       },
       "location_status": {
-        "title": "Location status",
-        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "title": "Combined warning status",
+        "description": "Combine already configured warning sources for one fixed location. Select all required sources for that location. A missing or stale source prevents an all-clear. This does not add a new warning feed or weather forecast.",
         "data": {
           "location_name": "Location name",
           "location_sources": "Required source entries"
         }
       },
       "reconfigure_location_status": {
-        "title": "Location status",
-        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "title": "Combined warning status",
+        "description": "Combine already configured warning sources for one fixed location. Select all required sources for that location. A missing or stale source prevents an all-clear. This does not add a new warning feed or weather forecast.",
         "data": {
           "location_name": "Location name",
           "location_sources": "Required source entries"
@@ -761,8 +779,8 @@
         "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
       },
       "weather_fusion": {
-        "title": "Weather fusion",
-        "description": "Optional weather fusion for the configured HA home. Select only sources covering that home. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky is supported for Germany. Reconfigure stationary sources after moving home.",
+        "title": "Weather data and forecasts",
+        "description": "Combine current weather and forecasts into one Home Assistant weather entity for your home. Select Open-Meteo, DWD observations/radar via Bright Sky, existing weather entities or local sensors for the same location. This does not fetch official warnings. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky is supported for Germany. Reconfigure stationary sources after moving home.",
         "data": {
           "open_meteo": "Use Open-Meteo (non-commercial API)",
           "weather_entities": "Native weather sources (priority order)",
@@ -775,8 +793,8 @@
         }
       },
       "reconfigure_weather_fusion": {
-        "title": "Reconfigure weather fusion",
-        "description": "Optional weather fusion for the configured HA home. Select only sources covering that home. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky is supported for Germany. Reconfigure stationary sources after moving home.",
+        "title": "Reconfigure weather data and forecasts",
+        "description": "Combine current weather and forecasts into one Home Assistant weather entity for your home. Select Open-Meteo, DWD observations/radar via Bright Sky, existing weather entities or local sensors for the same location. This does not fetch official warnings. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky is supported for Germany. Reconfigure stationary sources after moving home.",
         "data": {
           "open_meteo": "Use Open-Meteo (non-commercial API)",
           "weather_entities": "Native weather sources (priority order)",

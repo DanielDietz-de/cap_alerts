@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.11.4 (2026-11-29)
+
+- Categorize Add Hub into weather data and forecasts, weather warnings, civil
+  protection and hazard warnings, and combined warning status.
+- Explain provider capabilities, geographical coverage and duplicate DWD relays;
+  clarify the weather and warning aggregation forms and localize the new menus.
+- Preserve existing config entries, provider IDs, entity IDs and runtime behavior.
+
 ## 2026.11.3 (2026-11-29)
 
 - Add optional isolated home weather fusion, native weather and diagnostic

@@ -33,7 +33,7 @@ async def _menu(hass, *steps: str):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": "user"}
     )
-    for step in steps:
+    for step in ("civil_warnings", *steps):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": step}
         )
