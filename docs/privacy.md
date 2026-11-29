@@ -7,7 +7,9 @@ cookie-free, proxy-free HTTPS client. Provider destinations are reviewed
 in source; unexpected endpoints fail closed. WMO sources that require insecure
 HTTP or unreviewed hosts are not available until a secure endpoint is reviewed.
 TLS verification is not disabled. NAAD streaming verifies the hostname and
-connects only to public addresses.
+connects only to public addresses. A failed TCP or TLS attempt is bounded
+and falls back to remaining validated addresses using the original hostname
+and TLS verification; no private address or insecure fallback is attempted.
 
 Home Assistant stores selected source scopes locally. Some providers need a
 position in the request (DWD WFS, NWS point queries, GeoSphere); use a warning

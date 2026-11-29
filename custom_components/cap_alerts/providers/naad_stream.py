@@ -49,6 +49,10 @@ _MAX_BUFFER_CHARS = 8 * 1024 * 1024
 # Read chunk size for the byte stream.
 _READ_CHUNK = 65536
 
+# Bound each TCP/TLS attempt so an unreachable IPv6 route cannot prevent
+# fallback to another vetted address. External task cancellation still wins.
+_CONNECT_TIMEOUT_S = 15
+
 # How long to wait for the TLS shutdown handshake when dropping a connection.
 _CLOSE_TIMEOUT_S = 5
 
@@ -122,15 +126,27 @@ class NAADStreamClient:
         results = await asyncio.get_running_loop().getaddrinfo(
             self._host, self._port, type=socket.SOCK_STREAM
         )
+        last_error: OSError | None = None
         for family, _, _, _, address in results:
-            if public_address(str(address[0])):
-                return await asyncio.open_connection(
-                    str(address[0]),
-                    self._port,
-                    ssl=ctx,
-                    server_hostname=self._host,
-                    family=family,
-                )
+            target = str(address[0])
+            if not public_address(target):
+                continue
+            try:
+                async with asyncio.timeout(_CONNECT_TIMEOUT_S):
+                    return await asyncio.open_connection(
+                        target,
+                        self._port,
+                        ssl=ctx,
+                        server_hostname=self._host,
+                        family=family,
+                    )
+            except OSError as err:
+                # TCP, timeout and TLS failures are specific to this address.
+                # Try the other validated results, always with the same TLS
+                # context and original hostname. CancelledError propagates.
+                last_error = err
+        if last_error is not None:
+            raise OSError("All public warning stream addresses failed") from last_error
         raise OSError("Blocked non-public warning stream address")
 
     @property

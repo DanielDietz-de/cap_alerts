@@ -48,7 +48,9 @@ Missing sources are retained as required; a disabled source does not disappear
 from the contract. Examples of BBK degradation include `index:mowas`,
 `index:katwarn`, `document_missing`, `document_invalid`, and
 `geometry_missing` for GPS filtering. Known warnings absent from a partial
-snapshot are retained as unconfirmed, not inferred to be cancelled.
+snapshot are retained as unconfirmed, not inferred to be cancelled. A
+published expiry still ends the incident on the first reconciliation at or
+after that boundary, even during incomplete coverage.
 A valid official BBK archive withdrawal is not a failed request.
 
 When a grouped DWD source fails and BBK's weather relay was disabled, BBK

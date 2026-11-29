@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import socket
 import ssl
 import threading
 
@@ -407,6 +408,104 @@ async def test_default_connect_uses_an_injected_ssl_context(monkeypatch):
     await client._default_connect()
 
     assert opened == [("8.8.8.8", 8443, sentinel)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", [OSError, TimeoutError, ssl.SSLError])
+async def test_default_connect_falls_back_to_other_public_addresses(
+    monkeypatch, failure
+):
+    """A failed IPv6 address must not prevent a verified IPv4 connection."""
+    context = ssl.create_default_context()
+    opened = []
+    reader, writer = object(), object()
+
+    async def resolve(*args, **kwargs):
+        return [
+            (
+                socket.AF_INET6,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("2606:4700:4700::1111", 8443, 0, 0),
+            ),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 8443)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", 8443)),
+        ]
+
+    async def connect(host, port, **kwargs):
+        opened.append((host, port, kwargs))
+        if host == "2606:4700:4700::1111":
+            raise failure("unreachable address")
+        return reader, writer
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", resolve)
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    client = _make_client(connect=None, ssl_context=context)
+    assert await client._default_connect() == (reader, writer)
+    assert opened == [
+        (
+            "2606:4700:4700::1111",
+            8443,
+            {"ssl": context, "server_hostname": "host", "family": socket.AF_INET6},
+        ),
+        (
+            "8.8.8.8",
+            8443,
+            {"ssl": context, "server_hostname": "host", "family": socket.AF_INET},
+        ),
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("public", [False, True])
+async def test_default_connect_rejects_private_and_exhausts_public_addresses(
+    monkeypatch, public
+):
+    """Fail closed after trying only public addresses, without an unvetted retry."""
+    opened = []
+
+    async def resolve(*args, **kwargs):
+        addresses = ["10.0.0.1", "127.0.0.1"]
+        if public:
+            addresses += ["8.8.8.8", "1.1.1.1"]
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 8443)) for ip in addresses
+        ]
+
+    async def connect(host, port, **kwargs):
+        opened.append(host)
+        raise OSError("unreachable")
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", resolve)
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    client = _make_client(connect=None, ssl_context=ssl.create_default_context())
+    with pytest.raises(OSError, match="All public" if public else "Blocked non-public"):
+        await client._default_connect()
+    assert opened == (["8.8.8.8", "1.1.1.1"] if public else [])
+
+
+@pytest.mark.asyncio
+async def test_default_connect_cancellation_never_tries_another_address(monkeypatch):
+    """Unload or external cancellation must stop the connect operation immediately."""
+    opened = []
+
+    async def resolve(*args, **kwargs):
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 8443))
+            for ip in ("8.8.8.8", "1.1.1.1")
+        ]
+
+    async def connect(host, port, **kwargs):
+        opened.append(host)
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", resolve)
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    client = _make_client(connect=None, ssl_context=ssl.create_default_context())
+    with pytest.raises(asyncio.CancelledError):
+        await client._default_connect()
+    assert opened == ["8.8.8.8"]
 
 
 @pytest.mark.asyncio

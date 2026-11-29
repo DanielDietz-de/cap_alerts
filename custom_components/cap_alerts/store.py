@@ -443,7 +443,7 @@ class AlertStore:
             if (
                 not superseded
                 and not scope_changed
-                and (incomplete or _retain_on_absence(prev, now))
+                and _retain_on_absence(prev, now, incomplete=incomplete)
             ):
                 retained = replace(
                     prev,
@@ -764,7 +764,9 @@ def _diff_fields(
     return [name for name in fields if getattr(prev, name) != getattr(curr, name)]
 
 
-def _retain_on_absence(alert: CAPAlert, now: datetime) -> bool:
+def _retain_on_absence(
+    alert: CAPAlert, now: datetime, *, incomplete: bool = False
+) -> bool:
     """Whether an alert missing from this reconciliation should be kept.
 
     Absence is an observation, not an announcement. Two sanctioned endpoints of
@@ -774,6 +776,10 @@ def _retain_on_absence(alert: CAPAlert, now: datetime) -> bool:
     why the NWS provider fetches them separately. So an alert vanishing between
     reconciliations means either "it ended" or "we failed to see it", and
     nothing in the observation itself distinguishes them.
+
+    Incomplete coverage cannot establish a withdrawal, even for an
+    absence-ends source. It can never extend a published expiry: the same
+    time boundary applies to complete, partial and restored reconciliations.
 
     Retaining costs a stale warning until its published expiry. Terminating
     costs a live hazard silently cleared from the dashboard, followed by a
@@ -809,12 +815,16 @@ def _retain_on_absence(alert: CAPAlert, now: datetime) -> bool:
     entries *replace* the provider's (see ``conventions_for``) and a dialect
     must be able to carry its own absence policy.
     """
+    expires_at = _parse_iso(alert.expires)
+    if expires_at is not None and now >= expires_at:
+        return False
+    if incomplete:
+        return True
     conventions = conventions_for(alert.provider, alert.sender)
     if conventions.absence_policy != ABSENCE_RETAIN:
         return False
-    expires_at = _parse_iso(alert.expires)
     if expires_at is not None:
-        return now < expires_at
+        return True
     return bool(conventions.lifecycle_removal_reasons) or (
         conventions.discovers_terminations
     )

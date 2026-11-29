@@ -21,6 +21,8 @@ First Home Assistant-aligned fork release, based on the upstream 0.9.0-alpha.4 c
 - Restore BBK DWD relay temporarily if a grouped direct DWD source is unhealthy.
 - Redact sensitive scopes and require owning-entity read permission on geometry endpoints.
 - Harden maintenance tools, protected release workflow and automated security gates.
+- Honor published expiry during incomplete reconciliations, including restored alerts.
+- Fall back to other validated public NAAD stream addresses after a bounded failed TCP/TLS attempt.
 
 ### Compatibility
 - Minimum production Home Assistant Core 2026.11.3. The older 2026.10.4 test harness is regression-only.
