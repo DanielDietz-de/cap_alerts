@@ -1952,3 +1952,7 @@ evacuation-zone-of-wildfire as motivating cases). The field is present
 but never populated in v1; `to_attributes()` skips empty strings so the
 attribute stays absent until a future provider sets it. Adding the hook
 now means no schema migration when support lands.
+
+## Optional weather subsystem
+
+The optional Weather fusion entry has its own coordinator and public HTTP client pool. It is never a CAP warning source. See [weather fusion architecture and data contract](weather-fusion.md).

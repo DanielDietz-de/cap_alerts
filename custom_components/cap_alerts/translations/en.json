@@ -14,7 +14,8 @@
           "geosphere": "GeoSphere Austria",
           "twc": "U.S. Tsunami Warning Centers",
           "dwd": "DWD (Germany)",
-          "location_status": "Location status"
+          "location_status": "Location status",
+          "weather_fusion": "Weather fusion (optional)"
         }
       },
       "nws": {
@@ -758,6 +759,34 @@
       "reconfigure_wmo_home": {
         "title": "Use the Home Assistant home location",
         "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "weather_fusion": {
+        "title": "Weather fusion",
+        "description": "Optional weather fusion for the configured HA home. Select only sources covering that home. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky is supported for Germany. Reconfigure stationary sources after moving home.",
+        "data": {
+          "open_meteo": "Use Open-Meteo (non-commercial API)",
+          "weather_entities": "Native weather sources (priority order)",
+          "radar_type_entity": "DWD precipitation type sensor (requires Extra state attributes)",
+          "moon_entity": "Moon phase sensor",
+          "local_temperature_entity": "Local outdoor temperature sensor",
+          "open_model": "Open-Meteo model",
+          "bright_sky": "DWD station data via Bright Sky",
+          "bright_sky_radar": "DWD radar via Bright Sky"
+        }
+      },
+      "reconfigure_weather_fusion": {
+        "title": "Reconfigure weather fusion",
+        "description": "Optional weather fusion for the configured HA home. Select only sources covering that home. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky is supported for Germany. Reconfigure stationary sources after moving home.",
+        "data": {
+          "open_meteo": "Use Open-Meteo (non-commercial API)",
+          "weather_entities": "Native weather sources (priority order)",
+          "radar_type_entity": "DWD precipitation type sensor (requires Extra state attributes)",
+          "moon_entity": "Moon phase sensor",
+          "local_temperature_entity": "Local outdoor temperature sensor",
+          "open_model": "Open-Meteo model",
+          "bright_sky": "DWD station data via Bright Sky",
+          "bright_sky_radar": "DWD radar via Bright Sky"
+        }
       }
     },
     "error": {
@@ -782,7 +811,9 @@
       "home_location_unavailable": "Home Assistant has no valid home location. Set it in Settings first.",
       "home_location_changed": "The home location changed during validation. Please confirm again.",
       "mixed_location_scopes": "Select either only home-following sources or only fixed-location sources.",
-      "home_location_country_mismatch": "The configured home country does not match the selected or previously confirmed source. Choose the correct provider or country and confirm again."
+      "home_location_country_mismatch": "The configured home country does not match the selected or previously confirmed source. Choose the correct provider or country and confirm again.",
+      "invalid_weather_sources": "Select at least one valid weather source for the same location. Recursive CAP or unsupported entities are not permitted.",
+      "radar_timestamp_required": "Enable Extra state attributes in DWD Precipitation, wait for the precipitation-type sensor to publish source_timestamp, then select it again."
     },
     "abort": {
       "already_configured": "This location is already set up. Reconfigure the existing entry instead of adding a second one for the same scope.",

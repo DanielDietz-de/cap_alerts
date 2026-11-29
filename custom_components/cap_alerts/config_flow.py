@@ -36,6 +36,7 @@ from .const import (
     DOMAIN,
     GDACS_EVENT_TYPES,
     LOCATION_PROVIDER,
+    WEATHER_PROVIDER,
 )
 from .conventions import row_for
 from .flows import (
@@ -49,6 +50,7 @@ from .flows import (
     meteoalarm,
     nws,
     twc,
+    weather_fusion,
     wmo,
 )
 from .flows.common import OptionsSchema, _validate_geocode_prefixes
@@ -96,6 +98,7 @@ class CAPAlertsFlowHandler(
     twc.TWCFlowMixin,
     dwd.DWDFlowMixin,
     location.LocationFlowMixin,
+    weather_fusion.WeatherFlowMixin,
     ConfigFlow,
     domain=DOMAIN,
 ):
@@ -107,7 +110,10 @@ class CAPAlertsFlowHandler(
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Select the behavior options flow for the configured entry type."""
-        if config_entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
+        if config_entry.data.get(CONF_PROVIDER) in (
+            LOCATION_PROVIDER,
+            WEATHER_PROVIDER,
+        ):
             return LocationOptionsFlow()
         return CAPAlertsOptionsFlowHandler()
 
@@ -131,6 +137,7 @@ class CAPAlertsFlowHandler(
                 "twc",
                 "dwd",
                 "location_status",
+                "weather_fusion",
             ],
         )
 
@@ -140,6 +147,8 @@ class CAPAlertsFlowHandler(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Allow full reconfiguration including provider change."""
+        if self._get_reconfigure_entry().data.get(CONF_PROVIDER) == WEATHER_PROVIDER:
+            return await self.async_step_reconfigure_weather_fusion()
         if self._get_reconfigure_entry().data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
             return await self.async_step_reconfigure_location_status()
         return self.async_show_menu(

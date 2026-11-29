@@ -39,6 +39,7 @@ from .const import (
     DEFAULT_TIMEOUT,
     DOMAIN,
     LOCATION_PROVIDER,
+    WEATHER_PROVIDER,
 )
 from .model import CAPAlert
 from .normalize import SEVERITY_RANK
@@ -52,7 +53,7 @@ def is_fixed_source(entry: ConfigEntry) -> bool:
     data = entry.data
     return (
         entry.domain == DOMAIN
-        and data.get(CONF_PROVIDER) not in (None, LOCATION_PROVIDER)
+        and data.get(CONF_PROVIDER) not in (None, LOCATION_PROVIDER, WEATHER_PROVIDER)
         and not data.get(CONF_TRACKER_ENTITY)
         and not data.get(CONF_COUNTRY_ENTITY)
         and any(

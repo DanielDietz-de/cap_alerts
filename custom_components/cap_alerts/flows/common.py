@@ -36,6 +36,7 @@ from ..const import (
     LOCATION_PROVIDER,
     METEOALARM_COUNTRY_NAMES,
     USER_AGENT,
+    WEATHER_PROVIDER,
     WMO_SOURCE_NAMES,
 )
 from ..home_location import home_country, home_gps, home_reference, home_scope_error
@@ -81,6 +82,8 @@ def compute_scope_key(data: Mapping[str, Any]) -> str:
     move out of entry data.)
     """
     provider = str(data.get(CONF_PROVIDER, "")).strip()
+    if provider == WEATHER_PROVIDER:
+        return "weather_fusion:home"
     if provider == LOCATION_PROVIDER:
         return f"{provider}:{str(data.get(CONF_LOCATION_NAME, '')).casefold()}"
     parts: list[str] = [provider]
@@ -310,6 +313,8 @@ def _tracker_schema(default: str | None = None) -> vol.Schema:
 
 def _compute_device_title(data: dict[str, Any]) -> str:
     """Derive entry title from config data."""
+    if data[CONF_PROVIDER] == WEATHER_PROVIDER:
+        return "CAP Weather Home"
     if data[CONF_PROVIDER] == LOCATION_PROVIDER:
         return f"CAP Alerts {data[CONF_LOCATION_NAME]}"
     provider = data[CONF_PROVIDER].upper()

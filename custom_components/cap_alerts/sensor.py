@@ -33,6 +33,7 @@ from .const import (
     INCIDENT_DEVICE_CLASS,
     LOCATION_PROVIDER,
     PLATFORM_VERSION,
+    WEATHER_PROVIDER,
 )
 from .coordinator import AlertsDataUpdateCoordinator
 from .location import location_device, location_snapshot, source_health
@@ -76,6 +77,11 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up CAP Alerts sensor entities."""
+    if entry.data.get(CONF_PROVIDER) == WEATHER_PROVIDER:
+        from .weather_data.sensors import weather_sensors
+
+        async_add_entities(weather_sensors(entry))
+        return
     if entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
         async_add_entities([LocationStatusSensor(entry)])
         return

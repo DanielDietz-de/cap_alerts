@@ -8,6 +8,7 @@ import shutil
 import socket
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -241,6 +242,96 @@ async def run():
                         "PASS actual HA home relocation, revalidation, stable group and partial recovery",
                         flush=True,
                     )
+                    # Install the optional weather entry beside real DWD, BBK
+                    # and location-status entries using deterministic source data.
+                    weather_model = importlib.import_module(
+                        "custom_components.cap_alerts.weather_data.model"
+                    )
+                    weather_coord = importlib.import_module(
+                        "custom_components.cap_alerts.weather_data.coordinator"
+                    )
+                    weather_failed = False
+
+                    async def fetch_weather(*args):
+                        if weather_failed:
+                            raise ValueError("synthetic weather outage")
+                        now = datetime.now(timezone.utc)
+                        return weather_model.Source(
+                            "open_meteo",
+                            "unknown",
+                            weather_model.Sample(
+                                now, "rainy", {"temperature": 6, "humidity": 90}
+                            ),
+                            (
+                                weather_model.Sample(
+                                    now + timedelta(hours=1),
+                                    "cloudy",
+                                    {"temperature": 7},
+                                ),
+                            ),
+                        )
+
+                    with patch.object(weather_coord, "fetch_open_meteo", fetch_weather):
+                        r = await hass.config_entries.flow.async_init(
+                            "cap_alerts", context={"source": "user"}
+                        )
+                        r = await hass.config_entries.flow.async_configure(
+                            r["flow_id"], {"next_step_id": "weather_fusion"}
+                        )
+                        r = await hass.config_entries.flow.async_configure(
+                            r["flow_id"],
+                            {
+                                "open_meteo": True,
+                                "open_model": "best_match",
+                                "bright_sky": False,
+                                "bright_sky_radar": False,
+                            },
+                        )
+                        assert r["type"] == "create_entry", r
+                        w = r["result"]
+                        await hass.async_block_till_done()
+                        assert w.state is ConfigEntryState.LOADED, w.state
+                        wid = next(
+                            s.entity_id
+                            for s in hass.states.async_all()
+                            if s.entity_id.startswith("weather.cap_weather")
+                        )
+                        # Background coordinator setup intentionally does not block HA start.
+                        async with asyncio.timeout(10):
+                            while hass.states.get(wid).state != "rainy":
+                                await asyncio.sleep(0.05)
+                        assert hass.states.get(wid).state == "rainy"
+                        forecast = await hass.services.async_call(
+                            "weather",
+                            "get_forecasts",
+                            {"entity_id": wid, "type": "hourly"},
+                            blocking=True,
+                            return_response=True,
+                        )
+                        assert forecast[wid]["forecast"][0]["temperature"] == 7
+                        assert overlay().state == "clear"
+                        partial = True
+                        await b.runtime_data.async_refresh()
+                        await hass.async_block_till_done()
+                        assert overlay().state == "degraded"
+                        assert hass.states.get(wid).state == "rainy"
+                        weather_failed = True
+                        w.runtime_data.open_cache = None
+                        await w.runtime_data.async_refresh()
+                        await hass.async_block_till_done()
+                        assert hass.states.get(wid).state == "unavailable"
+                        assert overlay().state == "degraded"
+                        partial = False
+                        await b.runtime_data.async_refresh()
+                        await hass.async_block_till_done()
+                        assert overlay().state == "clear"
+                        assert await hass.config_entries.async_unload(w.entry_id)
+                        await hass.async_block_till_done()
+                        assert overlay().state == "clear"
+                        print(
+                            "PASS independent weather and DWD/BBK lifecycle, native forecasts and both outage directions",
+                            flush=True,
+                        )
                     assert await hass.config_entries.async_unload(location.entry_id)
                     assert await hass.config_entries.async_unload(b.entry_id)
                 assert await hass.config_entries.async_unload(entry.entry_id)

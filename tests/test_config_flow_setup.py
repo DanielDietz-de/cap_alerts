@@ -85,6 +85,7 @@ async def test_user_step_lists_every_provider(hass, enable_custom_integrations):
         "twc",
         "dwd",
         "location_status",
+        "weather_fusion",
     ]
 
 

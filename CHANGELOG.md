@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.11.3 (2026-11-29)
+
+- Add optional isolated home weather fusion, native weather and diagnostic
+  entities, source selection, provenance and weather/alert coexistence.
+- Existing CAP incident IDs, warning summary schema and relay rules unchanged.
+
 ## 2026.11.2 (2026-11-29)
 
 ### Added

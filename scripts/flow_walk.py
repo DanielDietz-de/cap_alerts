@@ -59,6 +59,7 @@ PROVIDERS = (
     "twc",
     "dwd",
     "location_status",
+    "weather_fusion",
 )
 
 # Steps that create or update an entry the moment they are selected. The walk
@@ -99,6 +100,22 @@ def form(step_id: str, *fields: str, **kw: object) -> Expect:
 # Each row is (payload to POST, what the response should be). A payload with
 # "next_step_id" picks a menu option; anything else is form input.
 SETUP: dict[str, list[tuple[dict, Expect]]] = {
+    "weather_fusion": [
+        (
+            {"next_step_id": "weather_fusion"},
+            form(
+                "weather_fusion",
+                "open_meteo",
+                "open_model",
+                "bright_sky",
+                "bright_sky_radar",
+                "weather_entities",
+                "radar_type_entity",
+                "moon_entity",
+                "local_temperature_entity",
+            ),
+        )
+    ],
     "location_status": [
         (
             {"next_step_id": "location_status"},
@@ -575,7 +592,9 @@ def main() -> int:
         # Titles are "CAP Alerts <PROVIDER> (<location>)"; entry data is not
         # exposed over this endpoint, so the title is the only provider signal.
         parts = entry["title"].split()
-        if len(parts) > 2:
+        if entry["title"] == "CAP Weather Home":
+            by_provider.setdefault("weather_fusion", entry["entry_id"])
+        elif len(parts) > 2:
             by_provider.setdefault(parts[2].lower(), entry["entry_id"])
     print(f"{len(before)} entries loaded, providers present: {sorted(by_provider)}\n")
 
@@ -613,6 +632,22 @@ def main() -> int:
                 rows,
                 {"handler": "cap_alerts", "entry_id": entry_id},
                 args.skip_network,
+            )
+
+        if weather_id := by_provider.get("weather_fusion"):
+            res = ha.request(
+                "POST",
+                "/api/config/config_entries/flow",
+                {"handler": "cap_alerts", "entry_id": weather_id},
+            )
+            if "flow_id" in res:
+                opened.append(("setup", res["flow_id"]))
+            assert_step(
+                report,
+                res,
+                form(
+                    "reconfigure_weather_fusion", *SETUP["weather_fusion"][0][1].items
+                ),
             )
 
         print("\n[options] schema per provider")
