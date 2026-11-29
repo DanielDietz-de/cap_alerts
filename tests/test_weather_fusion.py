@@ -295,6 +295,9 @@ async def test_weather_flow(hass, enable_custom_integrations):
         menu["flow_id"], {"next_step_id": "weather_fusion"}
     )
     assert form["step_id"] == "weather_fusion"
+    assert form["description_placeholders"] == {
+        "dwd_precipitation_url": "https://github.com/Hoffmann77/ha-dwd-precipitation"
+    }
     assert [str(key) for key in form["data_schema"].schema] == [
         OPEN_METEO,
         OPEN_MODEL,
@@ -332,6 +335,9 @@ async def test_weather_flow(hass, enable_custom_integrations):
             DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
         )
         assert reconfigure["step_id"] == "reconfigure_weather_fusion"
+        assert (
+            reconfigure["description_placeholders"] == form["description_placeholders"]
+        )
         updated = await hass.config_entries.flow.async_configure(
             reconfigure["flow_id"],
             {

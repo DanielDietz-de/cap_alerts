@@ -188,5 +188,10 @@ class WeatherFlowMixin(ScopedEntryFlowMixin):
                 )
             schema[field] = EntitySelector(config)
         return self.async_show_form(
-            step_id=step, data_schema=vol.Schema(schema), errors=errors
+            step_id=step,
+            data_schema=vol.Schema(schema),
+            errors=errors,
+            description_placeholders={
+                "dwd_precipitation_url": "https://github.com/Hoffmann77/ha-dwd-precipitation"
+            },
         )

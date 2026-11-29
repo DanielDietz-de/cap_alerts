@@ -98,3 +98,19 @@ def test_translation_completeness(path: Path) -> None:
             TranslationDriftWarning,
             stacklevel=2,
         )
+
+
+@pytest.mark.parametrize("path", [_STRINGS, _EN, *_OTHER_LOCALES])
+def test_weather_description_uses_installation_link_placeholder(path: Path) -> None:
+    """Hassfest prohibits literal URLs in translated descriptions."""
+    steps = _load(path)["config"]["step"]
+    for step in ("weather_fusion", "reconfigure_weather_fusion"):
+        description = steps[step]["description"]
+        assert "{dwd_precipitation_url}" in description
+        assert not re.search(r"https?://", description)
+        assert (
+            "(https://github.com/Hoffmann77/ha-dwd-precipitation)"
+            in description.format(
+                dwd_precipitation_url="https://github.com/Hoffmann77/ha-dwd-precipitation"
+            )
+        )

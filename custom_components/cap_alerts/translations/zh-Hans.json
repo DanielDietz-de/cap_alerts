@@ -597,7 +597,7 @@
       },
       "weather_fusion": {
         "title": "天气数据与预报",
-        "description": "合并 Home Assistant 家庭位置的当前天气与预报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。此中心不获取官方警报。\n\n**可选来源：** 仅显示兼容且已启用的实体。默认在本地计算月相，原生 Moon 集成不是必需的。如需降水类型，请为同一位置安装 [DWD Precipitation](https://github.com/Hoffmann77/ha-dwd-precipitation)，打开 Home 条目的选项，启用 **Advanced → Add technical details to the sensors**（高级设置 → 为传感器添加技术详情），等待当前降水类型传感器提供有效的来源时间戳。如果没有此字段，请先完成设置，再添加该来源。\n\n添加或修改来源：**设置 → 设备与服务 → CAP Alerts → CAP Weather Home → 三点菜单 → 重新配置**。清除可选选择即可移除。保存时也会移除不再兼容的选择（例如已删除或禁用的实体）。搬家后请重新配置固定来源。",
+        "description": "合并 Home Assistant 家庭位置的当前天气与预报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。此中心不获取官方警报。\n\n**可选来源：** 仅显示兼容且已启用的实体。默认在本地计算月相，原生 Moon 集成不是必需的。如需降水类型，请为同一位置安装 [DWD Precipitation]({dwd_precipitation_url})，打开 Home 条目的选项，启用 **Advanced → Add technical details to the sensors**（高级设置 → 为传感器添加技术详情），等待当前降水类型传感器提供有效的来源时间戳。如果没有此字段，请先完成设置，再添加该来源。\n\n添加或修改来源：**设置 → 设备与服务 → CAP Alerts → CAP Weather Home → 三点菜单 → 重新配置**。清除可选选择即可移除。保存时也会移除不再兼容的选择（例如已删除或禁用的实体）。搬家后请重新配置固定来源。",
         "data": {
           "open_meteo": "使用 Open-Meteo（非商业 API）",
           "weather_entities": "原生天气来源（优先顺序）",
@@ -617,7 +617,7 @@
       },
       "reconfigure_weather_fusion": {
         "title": "重新配置天气数据与预报",
-        "description": "合并 Home Assistant 家庭位置的当前天气与预报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。此中心不获取官方警报。\n\n**可选来源：** 仅显示兼容且已启用的实体。默认在本地计算月相，原生 Moon 集成不是必需的。如需降水类型，请为同一位置安装 [DWD Precipitation](https://github.com/Hoffmann77/ha-dwd-precipitation)，打开 Home 条目的选项，启用 **Advanced → Add technical details to the sensors**（高级设置 → 为传感器添加技术详情），等待当前降水类型传感器提供有效的来源时间戳。如果没有此字段，请先完成设置，再添加该来源。\n\n添加或修改来源：**设置 → 设备与服务 → CAP Alerts → CAP Weather Home → 三点菜单 → 重新配置**。清除可选选择即可移除。保存时也会移除不再兼容的选择（例如已删除或禁用的实体）。搬家后请重新配置固定来源。",
+        "description": "合并 Home Assistant 家庭位置的当前天气与预报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。此中心不获取官方警报。\n\n**可选来源：** 仅显示兼容且已启用的实体。默认在本地计算月相，原生 Moon 集成不是必需的。如需降水类型，请为同一位置安装 [DWD Precipitation]({dwd_precipitation_url})，打开 Home 条目的选项，启用 **Advanced → Add technical details to the sensors**（高级设置 → 为传感器添加技术详情），等待当前降水类型传感器提供有效的来源时间戳。如果没有此字段，请先完成设置，再添加该来源。\n\n添加或修改来源：**设置 → 设备与服务 → CAP Alerts → CAP Weather Home → 三点菜单 → 重新配置**。清除可选选择即可移除。保存时也会移除不再兼容的选择（例如已删除或禁用的实体）。搬家后请重新配置固定来源。",
         "data": {
           "open_meteo": "使用 Open-Meteo（非商业 API）",
           "weather_entities": "原生天气来源（优先顺序）",
