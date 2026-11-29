@@ -64,6 +64,7 @@ class ZoneDataError(ValueError):
 def _reject_constant(name: str) -> float:
     # ``json`` accepts NaN and Infinity unless told otherwise. A NaN coordinate
     # compares false against everything and would quietly break containment.
+    """Reject non-finite numeric literals during zone dataset decoding."""
     raise ZoneDataError(f"{name} is not a number a dataset may contain")
 
 
@@ -128,6 +129,7 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def _dlon(lon: float, lon0: float) -> float:
+    """Normalize a longitude delta across the antimeridian."""
     d = lon - lon0
     if d > 180.0:
         return d - 360.0
@@ -238,6 +240,7 @@ class _ZoneBuilder:
     """
 
     def __init__(self) -> None:
+        """Initialize validated zone records, key lookup and deferred aliases."""
         self.count = 0
         self._vertices = 0
         self._zones: list[Zone] = []
@@ -246,6 +249,7 @@ class _ZoneBuilder:
         self._aliases: list[tuple[str, str]] = []
 
     def add(self, record: Any) -> None:
+        """Validate and index one zone record while enforcing dataset limits."""
         if not isinstance(record, dict):
             raise ZoneDataError("a zone record is not an object")
         self.count += 1
@@ -275,6 +279,7 @@ class _ZoneBuilder:
         self._by_key[(layer, code)] = zone
 
     def _rings(self, code: str, value: Any) -> tuple[array[float], ...]:
+        """Validate and convert one zone polygon ring collection."""
         if not isinstance(value, list) or not 1 <= len(value) <= MAX_RINGS_PER_ZONE:
             raise ZoneDataError(f"{code}: rings missing, empty or too many")
         rings = []
@@ -305,6 +310,7 @@ class _ZoneBuilder:
     def _bbox(
         code: str, value: Any, rings: tuple[array[float], ...]
     ) -> tuple[float, float, float, float]:
+        """Check the stored bounding box against the validated zone geometry."""
         if not isinstance(value, list) or len(value) != 4:
             raise ZoneDataError(f"{code}: bbox is not four numbers")
         x0 = _number(value[0], -180.0, 180.0, f"{code}: bbox")
@@ -324,6 +330,7 @@ class _ZoneBuilder:
         return (stored[0], stored[1], stored[2], stored[3])
 
     def finish(self) -> list[Zone]:
+        """Resolve deferred aliases against validated forecast zones."""
         for code, layer in self._aliases:
             src = self._by_key.get(("forecast", code))
             if src is None:
@@ -369,6 +376,7 @@ def _tolerances(meta: Any) -> tuple[float, float | None, frozenset[str]]:
 
 
 def _sources(meta: Any) -> tuple[dict[str, Any], ...]:
+    """Validate and return source attribution from dataset metadata."""
     sources = meta.get("sources") or []
     if not isinstance(sources, list) or len(sources) > MAX_SOURCES:
         raise ZoneDataError("sources is not a short list")
@@ -421,6 +429,7 @@ class ZoneSet:
         tail_states: Iterable[str] = (),
         rounding_deg: float = 0.0,
     ) -> None:
+        """Build the immutable zone collection, layer index and spatial tolerances."""
         self._zones: tuple[Zone, ...] = tuple(zones)
         self._grid, self._wide = _grid_of(self._zones)
         self._index: dict[tuple[str, str], Zone] = {
@@ -558,6 +567,7 @@ class ZoneSet:
 
     @classmethod
     def _built(cls, build: _ZoneBuilder, meta: dict[str, Any]) -> ZoneSet:
+        """Create a zone set after applying validated metadata and resolving aliases."""
         epsilon, tail_epsilon, tail_states = _tolerances(meta)
         return cls(
             build.finish(),
@@ -601,9 +611,11 @@ class ZoneSet:
         return self._with_rounding(largest) * KM_PER_DEGREE
 
     def __len__(self) -> int:
+        """Return the number of indexed zones."""
         return len(self._zones)
 
     def layers(self) -> set[str]:
+        """Return the available zone layer names."""
         return set(self._layers)
 
     def get(self, layer: str, code: str) -> Zone | None:

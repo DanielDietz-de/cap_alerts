@@ -106,6 +106,7 @@ class CAPAlertsFlowHandler(
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Select the behavior options flow for the configured entry type."""
         if config_entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
             return LocationOptionsFlow()
         return CAPAlertsOptionsFlowHandler()
@@ -164,6 +165,7 @@ class CAPAlertsOptionsFlowHandler(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate provider options and preserve the scope of the existing entry."""
         errors: dict[str, str] = {}
         provider = self.config_entry.data.get(CONF_PROVIDER)
         if user_input is not None:
@@ -268,4 +270,5 @@ class LocationOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         # Membership is scope, not a behaviour option; use Reconfigure.
+        """Direct membership changes to the location reconfiguration flow."""
         return self.async_abort(reason="location_reconfigure_only")

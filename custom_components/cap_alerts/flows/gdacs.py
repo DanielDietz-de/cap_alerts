@@ -97,12 +97,14 @@ class GDACSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_gdacs_global(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the worldwide disaster scope."""
         data = {CONF_PROVIDER: "gdacs"}
         return await self._async_create_scoped_entry(data)
 
     async def async_step_gdacs_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the fixed GPS location."""
         errors: dict[str, str] = {}
         if user_input is not None:
             gps, err = _validate_gps(user_input[CONF_GPS_LOC])
@@ -120,6 +122,7 @@ class GDACSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_gdacs_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the selected moving GPS entity."""
         if user_input is not None:
             data = {
                 CONF_PROVIDER: "gdacs",
@@ -136,6 +139,7 @@ class GDACSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_gdacs(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported global disaster scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_gdacs",
             menu_options=[
@@ -149,6 +153,7 @@ class GDACSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_gdacs_global(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the worldwide disaster scope."""
         entry = self._get_reconfigure_entry()
         new_data = {CONF_PROVIDER: "gdacs"}
         return await self._async_update_scoped_entry(entry, new_data)
@@ -156,6 +161,7 @@ class GDACSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_gdacs_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the fixed GPS location."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -176,6 +182,7 @@ class GDACSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_gdacs_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected moving GPS entity."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             new_data = {

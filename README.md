@@ -57,6 +57,14 @@ are the reason the model is a CAP model rather than a weather model. Further pro
 plug in behind the same provider protocol; see
 [Contributing](CONTRIBUTING.md#adding-a-provider).
 
+## Warning summary for dashboards
+
+Use the [fixed-location aggregate](docs/location-status.md) or the authenticated
+[versioned summary API](docs/summary-contract.md) for current and upcoming
+warnings, source health, freshness and the full four-level CAP severity scale.
+See [privacy](docs/privacy.md), [security](SECURITY.md), and the
+[code and operations reference](docs/code-operations-reference.md).
+
 ## Direct DWD warnings (Germany)
 
 Select **DWD (Germany)** in the CAP Alerts provider menu. For a fixed home

@@ -2,6 +2,11 @@
 
 ## 2026.11.1 (2026-11-29)
 
+- Add the versioned, permission-checked warning summary API and shared fixture.
+- Preserve active/upcoming classification and CAP Future advisories, including
+  freshness and original DWD source validity.
+- Document every runtime function and enforce source documentation in CI.
+
 First Home Assistant-aligned fork release, based on the upstream 0.9.0-alpha.4 code.
 
 ### Added

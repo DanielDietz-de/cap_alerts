@@ -234,6 +234,7 @@ _REPOSITORY_FOLD_RE = re.compile(r"[:+\-]")
 
 
 def _fold_repository_token(value: str) -> str:
+    """Normalize a CAP identifier component for the repository filename."""
     return _REPOSITORY_FOLD_RE.sub("_", value)
 
 
@@ -679,6 +680,7 @@ _TRAILING_SEPARATORS = re.compile(r"[\s\-–—:,;·]+$")
 
 
 def _strip_trailing_separators(text: str) -> str:
+    """Remove trailing separators from an authority text value."""
     return _TRAILING_SEPARATORS.sub("", text)
 
 
@@ -1283,14 +1285,17 @@ class ECCCProvider:
         # Warn-once-per-streak state, keyed by feed source id: True while a host
         # is in a failure streak so the union logs one warning per streak, reset
         # on that host's next success.
+        """Initialize NAAD host failure tracking and shared feed read state."""
         self._feed_warned: dict[str, bool] = {}
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for Canadian NAAD alerts."""
         return "eccc"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for Canadian NAAD alerts."""
         return _CONVENTIONS
 
     def streaming_enabled(self, options: Mapping[str, Any]) -> bool:
@@ -1460,6 +1465,7 @@ class ECCCProvider:
         async def _fetch_one(
             _sender: str, identifier: str, sent: str
         ) -> tuple[str, CAPDoc | None]:
+            """Try repository URLs for a referenced CAP revision under the concurrency limit."""
             async with semaphore:
                 for url in repository_url_candidates(sent, identifier):
                     body = await cache.get_or_fetch(session, url, user_agent=user_agent)
@@ -1532,6 +1538,7 @@ class ECCCProvider:
         semaphore = asyncio.Semaphore(5)
 
         async def _fetch_one(cap_url: str) -> str | None:
+            """Retrieve a referenced CAP body from the cache or public feed."""
             if not cap_url:
                 return None
             async with semaphore:

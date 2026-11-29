@@ -162,6 +162,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CAPAlertsConfigEntry) ->
     # ``async_listen``, not ``async_listen_once``: the stop event fires once
     # anyway, and unsubscribing a once-listener after it fired logs an error.
     async def _async_save_on_stop(_event: Event) -> None:
+        """Persist the reconciled lifecycle records before Home Assistant stops."""
         await coordinator.async_save_restore_state()
 
     entry.async_on_unload(
@@ -190,6 +191,7 @@ def _async_first_refresh_in_background(
 
         @callback
         def _start_stream_once_seeded() -> None:
+            """Start streaming once, after the first successful backfill has seeded the store."""
             nonlocal started
             if started or coordinator.data is None:
                 return
@@ -203,6 +205,7 @@ def _async_first_refresh_in_background(
         entry.async_on_unload(coordinator.async_add_listener(_start_stream_once_seeded))
 
     async def _first_refresh() -> None:
+        """Wait for configured scope entities before attempting the startup refresh."""
         await coordinator.async_wait_for_scope_entities()
         await coordinator.async_refresh()
 
@@ -264,4 +267,5 @@ async def _async_entry_updated(
 
 
 async def _async_location_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reload the location sensor after its required source membership changes."""
     hass.config_entries.async_schedule_reload(entry.entry_id)

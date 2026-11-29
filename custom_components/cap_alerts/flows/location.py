@@ -27,11 +27,13 @@ class LocationFlowMixin(ScopedEntryFlowMixin):
     async def async_step_location_status(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Open the form for an explicitly composed fixed-location warning status."""
         return await self._location_form("location_status", user_input)
 
     async def async_step_reconfigure_location_status(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Reopen the location form with the existing required sources selected."""
         return await self._location_form(
             "reconfigure_location_status", user_input, self._get_reconfigure_entry()
         )
@@ -42,6 +44,7 @@ class LocationFlowMixin(ScopedEntryFlowMixin):
         user_input: dict[str, Any] | None,
         entry: ConfigEntry | None = None,
     ) -> ConfigFlowResult:
+        """Validate the name and bounded source selection before storing scope fingerprints."""
         available = {
             e.entry_id: e
             for e in configured_sources(self.hass)

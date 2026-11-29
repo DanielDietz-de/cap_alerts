@@ -72,6 +72,7 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
     async def async_step_eccc_province(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the selected Canadian province."""
         errors: dict[str, str] = {}
         if user_input is not None:
             province, err = _validate_province(user_input[CONF_PROVINCE])
@@ -89,6 +90,7 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
     async def async_step_eccc_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the fixed Canadian GPS location."""
         errors: dict[str, str] = {}
         if user_input is not None:
             gps, err = _validate_gps(user_input[CONF_GPS_LOC])
@@ -106,6 +108,7 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
     async def async_step_eccc_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the selected moving GPS entity."""
         if user_input is not None:
             data = {
                 CONF_PROVIDER: "eccc",
@@ -122,6 +125,7 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_eccc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported Canadian NAAD scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_eccc",
             menu_options=[
@@ -135,6 +139,7 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_eccc_province(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected Canadian province."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -159,6 +164,7 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_eccc_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the fixed Canadian GPS location."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -179,6 +185,7 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_eccc_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected moving GPS entity."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             new_data = {

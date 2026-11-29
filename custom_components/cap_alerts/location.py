@@ -18,9 +18,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from .const import (
+    CONF_ALERT_LEVEL,
     CONF_BBK_INCLUDE_DWD,
     CONF_COUNTRY,
     CONF_COUNTRY_ENTITY,
+    CONF_EXCLUDE_MARINE,
+    CONF_GDACS_EVENT_TYPES,
+    CONF_GEOCODE_PREFIXES,
     CONF_GPS_LOC,
     CONF_LOCATION_NAME,
     CONF_LOCATION_SOURCES,
@@ -43,6 +47,7 @@ MAX_SOURCES = 12
 
 
 def is_fixed_source(entry: ConfigEntry) -> bool:
+    """Admit explicit fixed scopes, not trackers or recursive aggregations."""
     data = entry.data
     return (
         entry.domain == DOMAIN
@@ -64,21 +69,36 @@ def is_fixed_source(entry: ConfigEntry) -> bool:
 
 def source_fingerprint(entry: ConfigEntry) -> str:
     """Bind the selected source to its current scope, not its mutable name."""
+    # Scope-narrowing filters change the coverage of the selected source.
+    # Poll cadence, language and the intentional DWD-relay option do not.
+    filters = {
+        k: entry.options[k]
+        for k in (
+            CONF_GEOCODE_PREFIXES,
+            CONF_EXCLUDE_MARINE,
+            CONF_ALERT_LEVEL,
+            CONF_GDACS_EVENT_TYPES,
+        )
+        if k in entry.options
+    }
     raw = json.dumps(
-        dict(entry.data), sort_keys=True, separators=(",", ":"), default=str
+        [dict(entry.data), filters], sort_keys=True, separators=(",", ":"), default=str
     )
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
 def configured_sources(hass: HomeAssistant) -> list[ConfigEntry]:
+    """List selectable fixed entries for explicit operator grouping."""
     return [e for e in hass.config_entries.async_entries(DOMAIN) if is_fixed_source(e)]
 
 
 def _time(value: datetime | None) -> str | None:
-    return value.isoformat() if value is not None else None
+    """Serialize timestamps in UTC for stable wire comparisons."""
+    return value.astimezone(timezone.utc).isoformat() if value is not None else None
 
 
 def _parse(value: str | None) -> datetime | None:
+    """Accept only offset-aware timestamps; invalid input is not a time."""
     try:
         if value:
             result = datetime.fromisoformat(value)
@@ -102,17 +122,23 @@ def source_health(coordinator: Any, now: datetime) -> dict[str, Any]:
     fresh_until = (
         success + timedelta(seconds=2 * seconds + timeout) if success else None
     )
-    upstream_deadline = getattr(
+    # A provider may expose an earlier expiry of its verified source snapshot.
+    # For DWD a successful 304 is not permission to extend the original ZIP.
+    provider_deadline = getattr(
         getattr(coordinator, "provider", None), "snapshot_valid_until", None
     )
-    if fresh_until is not None and isinstance(upstream_deadline, datetime):
-        fresh_until = min(fresh_until, upstream_deadline)
+    if (
+        isinstance(provider_deadline, datetime)
+        and provider_deadline.tzinfo is not None
+        and fresh_until is not None
+    ):
+        fresh_until = min(fresh_until, provider_deadline)
     issues = list(getattr(coordinator, "poll_issues", ()))
     if not coordinator.last_update_success:
         status = "unavailable"
     elif issues:
         status = "degraded"
-    elif success is None:
+    elif success is None or coordinator.data is None or success > now:
         status = "unknown"
     elif fresh_until is not None and now >= fresh_until:
         status = "stale"
@@ -135,6 +161,7 @@ def source_health(coordinator: Any, now: datetime) -> dict[str, Any]:
 
 
 def _live(alert: CAPAlert, now: datetime) -> bool:
+    """Exclude drills and terminal records, even between coordinator polls."""
     if alert.status not in ("Actual", "") or alert.phase in ("cancel", "expired"):
         return False
     expires = _parse(alert.expires)
@@ -142,27 +169,66 @@ def _live(alert: CAPAlert, now: datetime) -> bool:
 
 
 def _summary(alert: CAPAlert, now: datetime, confirmed: bool) -> dict[str, Any]:
-    start = _parse(alert.onset)
+    """Build a bounded display record with independent validity and certainty."""
+    start_raw = alert.onset or alert.effective or alert.sent
+    start = _parse(start_raw)
+    expires = _parse(alert.expires)
+    # CAP Future is an explicit advance advisory, not a current warning.
+    advisory = (
+        alert.urgency == "Future"
+        or (alert.parameters or {}).get("dwd_advisory") is True
+    )
+    timing_unknown = bool(
+        (start_raw and start is None) or (alert.expires and expires is None)
+    )
+    severity = (
+        alert.severity_normalized
+        if alert.severity_normalized in SEVERITY_RANK
+        else "unknown"
+    )
     return {
-        "id": alert.id,
+        "id": alert.id[:128],
         "provider": alert.provider,
-        "severity": alert.severity_normalized or "unknown",
+        "severity": severity,
         "event": alert.event[:120],
         "headline": alert.headline[:240],
-        "onset": alert.onset or None,
-        "expires": alert.expires or None,
-        "upcoming": start is not None and start > now,
-        "confirmed": confirmed and not alert.stale,
+        "onset": _time(start),
+        "expires": _time(expires),
+        "upcoming": advisory or (start is not None and start > now),
+        "advisory": advisory,
+        "stale": alert.stale or not confirmed,
+        "timing_unknown": timing_unknown,
+        "confirmed": confirmed and not alert.stale and not timing_unknown,
     }
 
 
+def _highest(alerts: list[dict[str, Any]], complete: bool) -> str:
+    """Return the strongest observed severity; no incomplete empty all-clear."""
+    return max(
+        (a["severity"] for a in alerts),
+        key=lambda level: SEVERITY_RANK.get(level, 0),
+        default="none" if complete else "unknown",
+    )
+
+
+def _top(alerts: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Choose a deterministic top record before the display list is capped."""
+    return max(
+        alerts,
+        key=lambda a: (SEVERITY_RANK.get(a["severity"], 0), a["confirmed"], a["id"]),
+        default=None,
+    )
+
+
 def _is_relay(alert: CAPAlert) -> bool:
+    """Identify the explicitly labelled BBK weather relay."""
     return (
         alert.provider == "bbk" and (alert.parameters or {}).get("bbk_channel") == "dwd"
     )
 
 
 def _relay_key(alert: CAPAlert) -> str:
+    """Normalize only the known relay envelope and language suffixes."""
     # BBK may add an envelope prefix or change the language suffix. Only
     # deduplicate a positively identified DWD revision, not fuzzy headlines.
     value = alert.identifier
@@ -234,34 +300,48 @@ def location_snapshot(
     # the confirmed relay. Unmatched records are never discarded.
     dedup: dict[tuple[str, str], tuple[CAPAlert, bool]] = {}
     for alert, confirmed in observed:
+        relay_key = _relay_key(alert)
         key = (
-            ("dwd", _relay_key(alert))
-            if alert.provider == "dwd" or _is_relay(alert)
+            ("dwd", relay_key)
+            if relay_key and (alert.provider == "dwd" or _is_relay(alert))
             else (alert.provider, alert.id)
         )
         old = dedup.get(key)
-        if old is None or (confirmed, alert.provider == "dwd") > (
+        if old is None or (
+            confirmed,
+            SEVERITY_RANK.get(alert.severity_normalized, 0),
+            alert.provider == "dwd",
+        ) > (
             old[1],
+            SEVERITY_RANK.get(old[0].severity_normalized, 0),
             old[0].provider == "dwd",
         ):
             dedup[key] = (alert, confirmed)
     alerts = sorted(
         (_summary(alert, now, confirmed) for alert, confirmed in dedup.values()),
-        key=lambda a: (SEVERITY_RANK.get(a["severity"], 0), not a["upcoming"]),
+        key=lambda a: (
+            SEVERITY_RANK.get(a["severity"], 0),
+            not a["upcoming"],
+            a["confirmed"],
+            a["id"],
+        ),
         reverse=True,
     )
-    complete = bool(sources) and all(s["complete"] for s in sources)
+    uncertain = sum(a["timing_unknown"] or a["severity"] == "unknown" for a in alerts)
+    complete = bool(sources) and all(s["complete"] for s in sources) and not uncertain
     any_observed = any(
         s.get("last_successful_poll") or s.get("last_partial_poll") for s in sources
     )
     coverage = "complete" if complete else ("degraded" if any_observed else "unknown")
     active = [a for a in alerts if not a["upcoming"]]
     upcoming = [a for a in alerts if a["upcoming"]]
-    worst = max(
-        (a["severity"] for a in alerts),
-        key=lambda s: SEVERITY_RANK.get(s, 0),
-        default="none",
-    )
+    worst = _highest(alerts, complete)
+    transitions = [
+        t
+        for a in alerts
+        for value in (a["onset"], a["expires"])
+        if (t := _parse(value)) is not None and t > now
+    ]
     # Keep warning severity and data quality orthogonal. Even stale but
     # unexpired warnings must not be hidden behind a quiet status.
     state = "warning" if alerts else ("clear" if complete else coverage)
@@ -274,16 +354,12 @@ def location_snapshot(
         "coverage": coverage,
         "all_clear": state == "clear",
         "severity": worst,
-        "active_severity": max(
-            (a["severity"] for a in active),
-            key=lambda s: SEVERITY_RANK.get(s, 0),
-            default="none",
-        ),
-        "upcoming_severity": max(
-            (a["severity"] for a in upcoming),
-            key=lambda s: SEVERITY_RANK.get(s, 0),
-            default="none",
-        ),
+        "active_severity": _highest(active, complete),
+        "upcoming_severity": _highest(upcoming, complete),
+        "top_active": _top(active),
+        "top_upcoming": _top(upcoming),
+        "next_transition_at": _time(min(transitions)) if transitions else None,
+        "uncertain_count": uncertain,
         "active_count": len(active),
         "upcoming_count": len(upcoming),
         "unconfirmed_count": sum(not a["confirmed"] for a in alerts),
@@ -303,6 +379,7 @@ def location_snapshot(
 
 
 def location_device(entry: ConfigEntry) -> DeviceInfo:
+    """Create the local aggregation device without external identifiers."""
     return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
         name=f"CAP Alerts {entry.data[CONF_LOCATION_NAME]}",

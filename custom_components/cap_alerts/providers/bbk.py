@@ -354,14 +354,17 @@ class BBKProvider:
     def __init__(self) -> None:
         # Per index URL: whether its current failure streak has been logged,
         # so a dead channel costs one warning rather than one per poll.
+        """Track per-channel index failures to suppress repeated outage messages."""
         self._index_warned: dict[str, bool] = {}
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for German civil-protection alerts."""
         return "bbk"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for German civil-protection alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(
@@ -478,6 +481,7 @@ class BBKProvider:
         semaphore = asyncio.Semaphore(_FETCH_CONCURRENCY)
 
         async def _fetch_body(url: str) -> str | None:
+            """Fetch a cached warning geometry under the shared concurrency limit."""
             async with semaphore:
                 return await cache.get_or_fetch(session, url, user_agent=user_agent)
 

@@ -113,6 +113,7 @@ async def async_setup_entry(
     def _sync_alert_entities() -> None:
         # No fetch has landed yet: at boot the platform loads before the first
         # one (#404), and "no data" says nothing about which alerts are gone.
+        """Synchronize dynamic entities with the reconciled incident set."""
         alerts_by_id = coordinator.data
         if alerts_by_id is None:
             return
@@ -166,11 +167,13 @@ class _CAPAlertsEntity(CoordinatorEntity[AlertsDataUpdateCoordinator], SensorEnt
         coordinator: AlertsDataUpdateCoordinator,
         entry: ConfigEntry,
     ) -> None:
+        """Bind a provider entity to its coordinator and config entry."""
         super().__init__(coordinator)
         self._entry = entry
 
     @property
     def device_info(self) -> DeviceInfo:
+        """Return the provider device shared by all entry entities."""
         return self.coordinator.device_info
 
     @property
@@ -196,15 +199,18 @@ class CountSensor(_CAPAlertsEntity):
         coordinator: AlertsDataUpdateCoordinator,
         entry: ConfigEntry,
     ) -> None:
+        """Initialize the diagnostic count sensor with a stable unique ID."""
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_count"
 
     @property
     def available(self) -> bool:
+        """Reject an unverified count when a provider poll is incomplete."""
         return super().available and not getattr(self.coordinator, "poll_issues", ())
 
     @property
     def native_value(self) -> int:
+        """Return the number of current coordinator incident records."""
         return len(self.coordinator.data or {})
 
     @property
@@ -246,6 +252,7 @@ class LastUpdatedSensor(_CAPAlertsEntity, RestoreSensor):
         coordinator: AlertsDataUpdateCoordinator,
         entry: ConfigEntry,
     ) -> None:
+        """Initialize the stable last-alert-change diagnostic sensor."""
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_last_updated"
 
@@ -265,6 +272,7 @@ class LastUpdatedSensor(_CAPAlertsEntity, RestoreSensor):
 
     @property
     def native_value(self) -> datetime | None:
+        """Return the last change of the alert set, not the last successful poll."""
         return self.coordinator.last_change_time
 
     @callback
@@ -305,6 +313,7 @@ class AlertEntity(_CAPAlertsEntity):
         entry: ConfigEntry,
         alert_id: str,
     ) -> None:
+        """Namespace a dynamic incident entity by entry, provider and stable alert ID."""
         super().__init__(coordinator, entry)
         self._alert_id = alert_id
         provider = entry.data[CONF_PROVIDER]
@@ -329,16 +338,19 @@ class AlertEntity(_CAPAlertsEntity):
 
     @property
     def _alert(self) -> CAPAlert | None:
+        """Read the latest incident record from the coordinator snapshot."""
         alerts = self.coordinator.data or {}
         return alerts.get(self._alert_id)
 
     @property
     def name(self) -> str | None:
+        """Expose the original event name while the incident remains present."""
         a = self._alert
         return a.event if a else None
 
     @property
     def suggested_object_id(self) -> str | None:
+        """Derive the stable collision-resistant initial entity object ID."""
         a = self._alert
         uid = self.unique_id
         if not a or not a.event or not uid:
@@ -347,11 +359,13 @@ class AlertEntity(_CAPAlertsEntity):
 
     @property
     def native_value(self) -> str | None:
+        """Expose the normalized CAP severity as the incident state."""
         a = self._alert
         return a.severity_normalized if a else None
 
     @property
     def icon(self) -> str | None:
+        """Return the normalized hazard icon if an incident is present."""
         a = self._alert
         return a.icon or None if a else None
 
@@ -382,22 +396,27 @@ class SourceHealthSensor(_CAPAlertsEntity):
     def __init__(
         self, coordinator: AlertsDataUpdateCoordinator, entry: ConfigEntry
     ) -> None:
+        """Initialize the independent provider health diagnostic."""
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_source_health"
 
     @property
     def available(self) -> bool:
+        """Keep health readable even when its provider is unavailable."""
         return True
 
     @property
     def native_value(self) -> str:
+        """Return the current source health classification."""
         return str(self.extra_state_attributes["status"])
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose completeness, poll timestamps and bounded failure reasons."""
         return source_health(self.coordinator, datetime.now(timezone.utc))
 
     async def async_added_to_hass(self) -> None:
+        """Subscribe to coordinator changes and check freshness deadlines periodically."""
         await super().async_added_to_hass()
         self.async_on_remove(
             async_track_time_interval(
@@ -407,10 +426,12 @@ class SourceHealthSensor(_CAPAlertsEntity):
 
     @callback
     def _check_expiry(self, _now: datetime) -> None:
+        """Re-evaluate source freshness even when no provider event arrives."""
         self.async_write_ha_state()
 
     @callback
     def _handle_coordinator_update(self) -> None:
+        """Publish provider health after the coordinator finishes reconciling its data."""
         super()._handle_coordinator_update()
         async_dispatcher_send(self.hass, "cap_alerts_source_updated")
 
@@ -425,15 +446,18 @@ class LastSuccessfulPollSensor(_CAPAlertsEntity):
     def __init__(
         self, coordinator: AlertsDataUpdateCoordinator, entry: ConfigEntry
     ) -> None:
+        """Initialize the independent complete-poll timestamp entity."""
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_last_successful_poll"
 
     @property
     def available(self) -> bool:
+        """Keep the last known successful poll timestamp readable during an outage."""
         return True
 
     @property
     def native_value(self) -> datetime | None:
+        """Return the time of the last complete successful refresh."""
         return self.coordinator.last_update_success_time
 
 
@@ -443,9 +467,12 @@ class LocationStatusSensor(SensorEntity):
     _attr_has_entity_name = True
     _attr_should_poll = False
     _attr_translation_key = "location_status"
-    _unrecorded_attributes = frozenset({"alerts", "sources"})
+    _unrecorded_attributes = frozenset(
+        {"alerts", "sources", "top_active", "top_upcoming"}
+    )
 
     def __init__(self, entry: ConfigEntry) -> None:
+        """Initialize the local aggregate with an unknown state and stable identity."""
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_location_status"
         self._attr_device_info = location_device(entry)
@@ -453,6 +480,7 @@ class LocationStatusSensor(SensorEntity):
         self._attr_extra_state_attributes = {"schema_version": 1, "all_clear": False}
 
     async def async_added_to_hass(self) -> None:
+        """Start the location aggregation and register its cleanup-bound refresh listeners."""
         await super().async_added_to_hass()
         self._refresh(datetime.now(timezone.utc))
         self.async_on_remove(
@@ -466,10 +494,12 @@ class LocationStatusSensor(SensorEntity):
 
     @callback
     def _source_updated(self) -> None:
+        """Refresh the aggregate when a configured provider publishes updated health."""
         self._refresh(datetime.now(timezone.utc))
 
     @callback
     def _refresh(self, now: datetime) -> None:
+        """Publish changed location status from the required source snapshots."""
         state, attrs = location_snapshot(
             self.hass, self._entry.data[CONF_LOCATION_SOURCES], now
         )

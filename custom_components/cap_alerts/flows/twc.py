@@ -69,6 +69,7 @@ class TWCFlowMixin(ScopedEntryFlowMixin):
     ) -> ConfigFlowResult:
         # No validator: the dropdown is closed, so the schema itself rejects
         # anything outside ``TWC_REGIONS`` before the step sees it.
+        """Validate and create the entry using the selected tsunami warning region."""
         if user_input is not None:
             data = {CONF_PROVIDER: "twc", CONF_PROVINCE: user_input[CONF_PROVINCE]}
             return await self._async_create_scoped_entry(data)
@@ -79,6 +80,7 @@ class TWCFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_twc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported tsunami warning scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_twc",
             menu_options=["reconfigure_twc_region", "reconfigure"],
@@ -87,6 +89,7 @@ class TWCFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_twc_region(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected tsunami warning region."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             new_data = {CONF_PROVIDER: "twc", CONF_PROVINCE: user_input[CONF_PROVINCE]}

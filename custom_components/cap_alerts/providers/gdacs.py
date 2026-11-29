@@ -512,6 +512,7 @@ class GDACSProvider:
     """
 
     def __init__(self) -> None:
+        """Initialize per-episode shape caching and index failure tracking."""
         self._last_shapes: dict[tuple[str, str], _Shapes] = {}
         # Per index URL: whether its current failure streak has been logged,
         # so a dead index costs one warning rather than one per poll.
@@ -519,10 +520,12 @@ class GDACSProvider:
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for global disaster alerts."""
         return "gdacs"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for global disaster alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(
@@ -659,6 +662,7 @@ class GDACSProvider:
             return shapes
 
         async def _geometry_for(item: _IndexItem) -> _Shapes:
+            """Retrieve episode geometry and retain the prior shape on a failed refresh."""
             url = _geojson_url(item)
             if not url:
                 return [], []

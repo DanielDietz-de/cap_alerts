@@ -44,6 +44,7 @@ class OptionRepairFlow(RepairsFlow):
     """Confirm, then write one option on the entry."""
 
     def __init__(self, entry: ConfigEntry, key: str, value: Any) -> None:
+        """Bind the repair flow to the affected entry and option change."""
         self._entry = entry
         self._key = key
         self._value = value
@@ -52,11 +53,13 @@ class OptionRepairFlow(RepairsFlow):
     async def async_step_init(
         self, user_input: dict[str, str] | None = None
     ) -> RepairsFlowResult:
+        """Open the confirmation step for the proposed repair."""
         return await self.async_step_confirm()
 
     async def async_step_confirm(
         self, user_input: dict[str, str] | None = None
     ) -> RepairsFlowResult:
+        """Apply the repair only after confirmation through Home Assistant."""
         if user_input is not None:
             self.hass.config_entries.async_update_entry(
                 self._entry,

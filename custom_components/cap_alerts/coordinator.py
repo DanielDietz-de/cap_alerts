@@ -189,6 +189,7 @@ def alert_entity_lookup(
     """A lookup from alert id to its registered ``entity_id``, or None."""
 
     def lookup(alert_id: str) -> str | None:
+        """Resolve the current registry entity ID from the stable incident identity."""
         return er.async_get(hass).async_get_entity_id(
             "sensor", DOMAIN, _alert_unique_id(entry_id, provider, alert_id)
         )
@@ -261,6 +262,7 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         *,
         restore_store: AlertRestoreStore | None = None,
     ) -> None:
+        """Initialize provider, scope, lifecycle store, fetch quality and polling coordination."""
         self._provider = provider
         # The source's declared rows go into force before anything normalizes
         # one of its alerts; a second entry on the same provider re-registers
@@ -599,18 +601,22 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
 
     @property
     def entry_id(self) -> str:
+        """Return the config entry identity used to namespace incidents."""
         return self.config_entry.entry_id
 
     @property
     def timeout(self) -> int:
+        """Expose the configured request timeout to the ingest host."""
         return self._timeout
 
     @property
     def user_agent(self) -> str:
+        """Expose the non-identifying public-feed User-Agent."""
         return self._user_agent
 
     @property
     def cap_content_cache(self) -> CAPContentCache | None:
+        """Share bounded CAP document caching with push and poll paths."""
         return self._cap_content_cache
 
     def resolve_scope(self) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -775,6 +781,7 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
             job()
 
     async def _async_update_data(self) -> dict[str, CAPAlert]:
+        """Capture completeness of one refresh and record success or failure timestamps."""
         self.last_poll_attempt = datetime.now(timezone.utc)
         try:
             with capture_issues() as issues:
@@ -797,6 +804,7 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
             raise
 
     async def _async_fetch_data(self) -> dict[str, CAPAlert]:
+        """Resolve the configured scope, fetch the provider and reconcile the alert set."""
         try:
             config, options = self._resolve_config()
         except UpdateFailed as err:
@@ -886,11 +894,13 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
 
         @callback
         def _changed(_event: object) -> None:
+            """Release startup waiting once the configured scope becomes resolvable."""
             if self._scope_entities_resolve():
                 done.set()
 
         @callback
         def _started(_hass: HomeAssistant) -> None:
+            """Release startup waiting when Home Assistant has completed startup."""
             done.set()
 
         unsubs = (

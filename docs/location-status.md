@@ -25,12 +25,13 @@ Read `schema_version` (currently 1), `coverage` (complete/degraded/unknown),
 `all_clear`, `severity`, `active_severity`, `upcoming_severity`,
 `active_count`, `upcoming_count`, `unconfirmed_count`, `required_sources`,
 `healthy_sources`, `last_successful_poll`, `fresh_until`, `sources`,
-`alerts` and `alerts_truncated`. Timestamps use ISO-8601 UTC. `last_successful_poll`
+`alerts` and `alerts_truncated`, plus `top_active`, `top_upcoming`,
+`next_transition_at` and `uncertain_count`. Timestamps use ISO-8601 UTC. `last_successful_poll`
 and `fresh_until` are the oldest deadline across required sources, null when
 not all sources have an observation. A partial fetch never advances the
 successful-poll timestamp. The deadline is at most two configured polling
-intervals plus request timeout after the last complete poll, capped by the
-upstream snapshot validity deadline where available (DWD). The sensor
+intervals plus request timeout after the last complete poll, capped by any
+provider snapshot deadline. The sensor
 reconciles immediately on source updates and checks deadlines every 15 seconds.
 
 **Overlay invariant:** display all-clear only when the sensor is available,
@@ -57,3 +58,8 @@ shared CAP revision identifiers can be deduplicated; unrelated warnings are
 not merged by headline. Test/exercise messages do not contribute to the overlay.
 The list is a compact preview (up to 12 items); counts reflect the entire set.
 Use the individual alert entities for full details and geometry.
+
+See the [shared summary API](summary-contract.md) for a read-only projection of
+selected count sensors, permission checks, exact top records and the versioned
+fixture. Native aggregate counts are observed counts; an incomplete zero must
+never be used as evidence of absence.

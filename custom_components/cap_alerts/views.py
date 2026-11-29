@@ -13,6 +13,7 @@ from .geometry_store import GeometryStore
 
 
 def _feature_collection(ref: str, geometry: dict[str, Any]) -> dict[str, Any]:
+    """Wrap a verified geometry in the public GeoJSON FeatureCollection contract."""
     return {
         "type": "FeatureCollection",
         "features": [
@@ -32,9 +33,11 @@ class CapAlertsGeometryView(HomeAssistantView):
     name = "api:cap_alerts:geometry"
 
     def __init__(self, store: GeometryStore) -> None:
+        """Bind the authenticated REST view to the bounded geometry store."""
         self._store = store
 
     async def get(self, request: web.Request, geometry_ref: str) -> web.Response:
+        """Authorize the owning incident and return its geometry or a generic not-found."""
         if not can_read_geometry(
             request.app[KEY_HASS], request.get(KEY_HASS_USER), geometry_ref
         ):

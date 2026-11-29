@@ -156,6 +156,7 @@ def _drop_non_warnings(alerts: list[CAPAlert]) -> list[CAPAlert]:
 
 
 def _keeps(alert: CAPAlert) -> bool:
+    """Apply the registered sender-specific alert admission convention."""
     keep = _sender_conventions(alert).keep
     return keep is None or keep(alert)
 
@@ -492,6 +493,7 @@ def _first(value: Any) -> str:
 
 
 def _info_text(info: Mapping[str, Any] | None, key: str) -> str:
+    """Read a text field from an optional MeteoAlarm information block."""
     if info is None:
         return ""
     return str(info.get(key) or "")
@@ -851,10 +853,12 @@ class MeteoAlarmProvider:
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for European weather alerts."""
         return "meteoalarm"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for European weather alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(

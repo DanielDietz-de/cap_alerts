@@ -72,15 +72,18 @@ class StreamConnectivitySensor(BinarySensorEntity):
         coordinator: AlertsDataUpdateCoordinator,
         unique_id: str,
     ) -> None:
+        """Bind the stream health entity to its coordinator and stable registry identity."""
         self._coordinator = coordinator
         self._attr_unique_id = unique_id
 
     @property
     def device_info(self) -> DeviceInfo:
+        """Attach the stream diagnostic to the existing provider device."""
         return self._coordinator.device_info
 
     @property
     def is_on(self) -> bool:
+        """Report whether the live transport is connected, independently of polling."""
         return self._coordinator.stream_connected
 
     async def async_added_to_hass(self) -> None:

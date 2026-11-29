@@ -456,6 +456,7 @@ class _IndexRead:
 
     @property
     def heavy(self) -> bool:
+        """Determine whether the index exceeds the heavy-feed caching threshold."""
         return self.size >= WMO_HEAVY_INDEX_BYTES
 
     def stands_in(self, now: datetime, limit: timedelta) -> bool:
@@ -721,6 +722,7 @@ class WMOProvider:
         # one). ``_authority_source`` is the id it was resolved for, so
         # "registry answered, no record" (``None``) is cached while "registry
         # unreachable" (nothing recorded) is retried next poll.
+        """Initialize authority discovery, index caching and mirror retry tracking."""
         self._authority_url: str | None = None
         self._authority_source: str | None = None
         # One warning per failure streak per feed, as ECCC does per host.
@@ -743,6 +745,7 @@ class WMOProvider:
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for WMO authority alerts."""
         return "wmo"
 
     @property
@@ -836,6 +839,7 @@ class WMOProvider:
         *,
         user_agent: str | None = None,
     ) -> str | None:
+        """Resolve and cache the approved authority endpoint for a source identifier."""
         if self._authority_source == source_id:
             return self._authority_url
         payload = await _registry_payload(session, user_agent=user_agent)
@@ -856,6 +860,7 @@ class WMOProvider:
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for WMO authority alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(
@@ -1020,6 +1025,7 @@ class WMOProvider:
         semaphore = asyncio.Semaphore(5)
 
         async def _fetch_one(cap_url: str) -> str | None:
+            """Fetch a CAP document under the shared concurrency limit."""
             async with semaphore:
                 return await cache.get_or_fetch(session, cap_url, user_agent=user_agent)
 

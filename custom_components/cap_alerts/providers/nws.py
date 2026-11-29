@@ -232,14 +232,17 @@ class NWSProvider:
         # once its expiry passes mirrors the store, which has terminated the
         # alert by then: emitting a late cancellation past that point would
         # fire a second, unpaired ``incident_removed``.
+        """Initialize tracked NWS revisions and local zone resolution state."""
         self._tracked: dict[str, str] = {}
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for US weather alerts."""
         return "nws"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for US weather alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(

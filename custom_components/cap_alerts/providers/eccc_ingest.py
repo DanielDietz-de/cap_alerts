@@ -73,6 +73,7 @@ class NAADIngest:
     """
 
     def __init__(self, host: IngestHost, provider: ECCCProvider) -> None:
+        """Initialize the push ingest state, revision tracking and backfill controls."""
         self._host = host
         self._provider = provider
         self._live_docs: dict[str, CAPDoc] = {}
@@ -362,6 +363,7 @@ class NAADIngest:
         self._host.push(data)
 
     async def _on_stream_alert_doc(self, doc_str: str) -> None:
+        """Parse an incoming CAP document and submit it to the shared ingest path."""
         loop = asyncio.get_running_loop()
         doc = await loop.run_in_executor(None, parse_cap_alert, doc_str)
         if doc is None or not doc.identifier:

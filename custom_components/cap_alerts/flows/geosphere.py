@@ -75,6 +75,7 @@ class GeoSphereFlowMixin(ScopedEntryFlowMixin):
     async def async_step_geosphere_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the validated Austrian GPS location."""
         errors: dict[str, str] = {}
         if user_input is not None:
             gps, err = _validate_gps(user_input[CONF_GPS_LOC])
@@ -95,6 +96,7 @@ class GeoSphereFlowMixin(ScopedEntryFlowMixin):
     async def async_step_geosphere_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the selected moving GPS entity."""
         if user_input is not None:
             data = {
                 CONF_PROVIDER: "geosphere",
@@ -111,6 +113,7 @@ class GeoSphereFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_geosphere(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported Austrian weather scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_geosphere",
             menu_options=[
@@ -123,6 +126,7 @@ class GeoSphereFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_geosphere_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the validated Austrian GPS location."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -146,6 +150,7 @@ class GeoSphereFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_geosphere_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected moving GPS entity."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             new_data = {

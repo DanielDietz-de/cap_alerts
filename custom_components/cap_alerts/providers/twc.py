@@ -87,6 +87,7 @@ def compute_twc_id(slot: str, doc: CAPDoc) -> str:
 
 
 def _qualify(identifier: str, product: str) -> str:
+    """Namespace a tsunami CAP identifier by its issuing product slot."""
     return f"{identifier}/{product}" if identifier else identifier
 
 
@@ -137,16 +138,19 @@ class TWCProvider:
     """One domestic region's two product slots → their latest bulletins."""
 
     def __init__(self) -> None:
+        """Initialize conditional validators and current bulletin records by product."""
         self._validators = FeedValidators()
         # Per slot: the ``eventDir`` last read and the bulletin parsed from it.
         self._bulletins: dict[str, tuple[str, CAPDoc]] = {}
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for tsunami warning alerts."""
         return "twc"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for tsunami warning alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(

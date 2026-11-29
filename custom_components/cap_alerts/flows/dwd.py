@@ -13,6 +13,7 @@ from .common import ScopedEntryFlowMixin, _gps_schema, _home_gps, _validate_gps
 
 
 def _cell_schema(default: str = "") -> vol.Schema:
+    """Build a form requiring a DWD warning-cell identifier."""
     return vol.Schema({vol.Required(CONF_ZONE_ID, default=default): str})
 
 
@@ -22,6 +23,7 @@ class DWDFlowMixin(ScopedEntryFlowMixin):
     async def async_step_dwd(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer fixed-coordinate and warning-cell configuration modes."""
         return self.async_show_menu(
             step_id="dwd", menu_options=["dwd_gps_loc", "dwd_cell", "user"]
         )
@@ -29,6 +31,7 @@ class DWDFlowMixin(ScopedEntryFlowMixin):
     async def async_step_dwd_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the fixed German GPS location."""
         errors = {}
         if user_input is not None:
             gps, err = _validate_gps(user_input[CONF_GPS_LOC])
@@ -46,6 +49,7 @@ class DWDFlowMixin(ScopedEntryFlowMixin):
     async def async_step_dwd_cell(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the official nine-digit warning-cell ID."""
         errors = {}
         if user_input is not None:
             cell = user_input[CONF_ZONE_ID].strip()
@@ -63,6 +67,7 @@ class DWDFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_dwd(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported direct German weather scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_dwd",
             menu_options=[
@@ -75,6 +80,7 @@ class DWDFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_dwd_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the fixed German GPS location."""
         entry = self._get_reconfigure_entry()
         errors = {}
         if user_input is not None:
@@ -95,6 +101,7 @@ class DWDFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_dwd_cell(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the official nine-digit warning-cell ID."""
         entry = self._get_reconfigure_entry()
         errors = {}
         if user_input is not None:

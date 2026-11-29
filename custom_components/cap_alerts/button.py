@@ -48,12 +48,14 @@ class RefreshButton(ButtonEntity):
         coordinator: AlertsDataUpdateCoordinator,
         entry: ConfigEntry,
     ) -> None:
+        """Bind the refresh action to the provider entry and its stable identity."""
         self._coordinator = coordinator
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_refresh"
 
     @property
     def device_info(self) -> DeviceInfo:
+        """Attach the manual refresh button to its provider device."""
         return self._coordinator.device_info
 
     async def async_press(self) -> None:

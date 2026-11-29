@@ -57,6 +57,7 @@ class GeometryStore:
     """In-memory, LRU-bounded keyed geometry store."""
 
     def __init__(self, max_bytes: int | None = None) -> None:
+        """Initialize the geometry cache and independent per-entry byte budgets."""
         self._max_bytes = MAX_BYTES if max_bytes is None else max_bytes
         self._entries: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._sizes: dict[str, int] = {}
@@ -91,6 +92,7 @@ class GeometryStore:
         return ref
 
     def _put(self, ref: str, geometry: dict[str, Any], serialized: str) -> None:
+        """Replace a geometry record, account for its bytes and enforce its owner budget."""
         if ref in self._entries:
             self._drop(ref)
         self._entries[ref] = geometry
@@ -138,6 +140,7 @@ class GeometryStore:
     # -- internals --
 
     def _drop(self, ref: str) -> None:
+        """Remove a cached geometry and update the owning entry byte count."""
         self._entries.pop(ref, None)
         size = self._sizes.pop(ref, 0)
         owner = _owner(ref)

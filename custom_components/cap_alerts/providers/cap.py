@@ -213,6 +213,7 @@ def _parse_info(info_el: Element, ns: str) -> CAPInfoDoc:
     """Parse a single CAP <info> element into a CAPInfoDoc."""
 
     def _text(tag: str) -> str:
+        """Read trimmed text from a namespaced CAP information element."""
         el = info_el.find(f"{{{ns}}}{tag}")
         return el.text.strip() if el is not None and el.text else ""
 
@@ -333,6 +334,7 @@ def cap_doc_from_element(root: Element) -> CAPDoc:
         ns = ""
 
     def _text(tag: str) -> str:
+        """Read a CAP envelope element with or without a namespace."""
         prefix = f"{{{ns}}}" if ns else ""
         el = root.find(f"{prefix}{tag}")
         return el.text.strip() if el is not None and el.text else ""
@@ -553,10 +555,12 @@ def select_alt_info(doc: CAPDoc, primary: CAPInfoDoc) -> CAPInfoDoc | None:
 
 
 def _json_text(value: Any) -> str:
+    """Return a trimmed JSON string or an empty value for other types."""
     return value.strip() if isinstance(value, str) else ""
 
 
 def _json_texts(value: Any) -> list[str]:
+    """Normalize CAP JSON string or list values into a list of nonempty text."""
     if isinstance(value, str):
         return [value.strip()] if value.strip() else []
     if isinstance(value, list):
@@ -585,6 +589,7 @@ def _json_pairs(value: Any) -> list[tuple[str, str]]:
 
 
 def _info_from_json(block: dict[str, Any]) -> CAPInfoDoc:
+    """Parse a CAP JSON information block into the provider-neutral model."""
     info = CAPInfoDoc(
         language=_json_text(block.get("language")),
         category=", ".join(_json_texts(block.get("category"))),

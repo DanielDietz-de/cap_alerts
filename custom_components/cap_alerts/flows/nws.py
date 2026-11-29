@@ -52,6 +52,7 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_nws_zone(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the validated official NWS zone."""
         errors: dict[str, str] = {}
         if user_input is not None:
             zone_id, err = _validate_zone(user_input[CONF_ZONE_ID])
@@ -72,6 +73,7 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_nws_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the validated fixed GPS point."""
         errors: dict[str, str] = {}
         if user_input is not None:
             gps, err = _validate_gps(user_input[CONF_GPS_LOC])
@@ -92,6 +94,7 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_nws_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the selected moving GPS entity."""
         errors: dict[str, str] = {}
         if user_input is not None:
             data = {
@@ -110,6 +113,7 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_nws(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported US weather scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_nws",
             menu_options=[
@@ -123,6 +127,7 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_nws_zone(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the validated official NWS zone."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -150,6 +155,7 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_nws_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the validated fixed GPS point."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -173,6 +179,7 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_nws_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected moving GPS entity."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             new_data = {

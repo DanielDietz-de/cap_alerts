@@ -62,6 +62,7 @@ def valid_cell(value: str) -> bool:
 
 
 def _scope(config: Mapping[str, Any]) -> tuple[str, str]:
+    """Translate a validated fixed GPS or cell selection into its DWD WFS query."""
     cell = str(config.get(CONF_ZONE_ID) or "").strip()
     if cell:
         if not valid_cell(cell):
@@ -84,6 +85,7 @@ async def _resolve_cells(
     config: Mapping[str, Any],
     user_agent: str | None,
 ) -> frozenset[str]:
+    """Resolve the configured scope to official warning-cell identifiers."""
     layer, expression = _scope(config)
     params = {
         "service": "WFS",
@@ -294,6 +296,7 @@ class _SnapshotState:
     """One conditional snapshot per product and HA instance."""
 
     def __init__(self) -> None:
+        """Initialize the per-product conditional archive state and concurrency lock."""
         self.lock = asyncio.Lock()
         self.generation = 0
         self.modified: str | None = None
@@ -302,6 +305,7 @@ class _SnapshotState:
     async def fetch(
         self, session: aiohttp.ClientSession, url: str, user_agent: str | None
     ) -> tuple[list[CAPDoc], datetime]:
+        """Share overlapping refreshes while revalidating the archive for sequential polls."""
         generation = self.generation
         async with self.lock:
             # Only overlapping polls share the newly verified snapshot.
@@ -349,6 +353,7 @@ class DWDProvider:
     """Fixed-location direct DWD provider."""
 
     def __init__(self) -> None:
+        """Initialize the cached scope, snapshot validator and parsed status archive."""
         self._scope_key: tuple[str, str] | None = None
         self._scope_checked: datetime | None = None
         self._cells: frozenset[str] = frozenset()
@@ -357,10 +362,12 @@ class DWDProvider:
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for direct German weather alerts."""
         return "dwd"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for direct German weather alerts."""
         return CONVENTIONS
 
     async def async_validate_config(
@@ -370,6 +377,7 @@ class DWDProvider:
         *,
         user_agent: str | None = None,
     ) -> str | None:
+        """Check whether the requested static scope resolves to a supported warning cell."""
         try:
             cells = await _resolve_cells(session, config, user_agent)
         except ProviderError:
@@ -385,6 +393,7 @@ class DWDProvider:
         cap_content_cache: CAPContentCache | None = None,
         user_agent: str | None = None,
     ) -> list[CAPAlert]:
+        """Refresh the authoritative DWD archive and return warnings for the fixed cells."""
         key = _scope(config)
         now = datetime.now(timezone.utc)
         if (

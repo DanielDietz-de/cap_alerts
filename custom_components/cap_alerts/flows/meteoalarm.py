@@ -235,6 +235,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_meteoalarm_country(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Guide setup through the country feed before selecting the geographic filter."""
         errors: dict[str, str] = {}
         if user_input is not None:
             country, err = _validate_country(user_input[CONF_COUNTRY])
@@ -268,6 +269,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_meteoalarm_filter(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Guide setup through the available geographic filtering modes."""
         return self.async_show_menu(
             step_id="meteoalarm_filter",
             menu_options=[
@@ -282,6 +284,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_meteoalarm_country_only(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the country-wide warning scope."""
         country = getattr(self, "_meteoalarm_country", "")
         data = {CONF_PROVIDER: "meteoalarm", CONF_COUNTRY: country}
         return await self._async_create_scoped_entry(data)
@@ -289,6 +292,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_meteoalarm_gps_polygon(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the fixed GPS point filtered against warning polygons."""
         errors: dict[str, str] = {}
         country = getattr(self, "_meteoalarm_country", "")
         if user_input is not None:
@@ -312,6 +316,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_meteoalarm_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the tracker-based warning scope."""
         country = getattr(self, "_meteoalarm_country", "")
         if user_input is not None:
             data = {
@@ -347,6 +352,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_meteoalarm_region_picker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the selected official warning-region codes."""
         country = getattr(self, "_meteoalarm_country", "")
         errors: dict[str, str] = {}
 
@@ -399,6 +405,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_meteoalarm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported European weather scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_meteoalarm",
             menu_options=[
@@ -411,6 +418,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_meteoalarm_country(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Guide reconfiguration through the country feed before selecting the geographic filter."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -449,6 +457,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_meteoalarm_filter(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Guide reconfiguration through the available geographic filtering modes."""
         return self.async_show_menu(
             step_id="reconfigure_meteoalarm_filter",
             menu_options=[
@@ -463,6 +472,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_meteoalarm_country_only(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the country-wide warning scope."""
         entry = self._get_reconfigure_entry()
         country = getattr(self, "_meteoalarm_country", "")
         new_data = {CONF_PROVIDER: "meteoalarm", CONF_COUNTRY: country}
@@ -471,6 +481,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_meteoalarm_gps_polygon(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the fixed GPS point filtered against warning polygons."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         country = getattr(self, "_meteoalarm_country", "")
@@ -496,6 +507,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_meteoalarm_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the tracker-based warning scope."""
         entry = self._get_reconfigure_entry()
         country = getattr(self, "_meteoalarm_country", "")
         if user_input is not None:
@@ -515,6 +527,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_meteoalarm_country_source(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the entity that supplies the current country."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             new_data = {
@@ -538,6 +551,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_meteoalarm_region_picker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected official warning-region codes."""
         entry = self._get_reconfigure_entry()
         country = getattr(self, "_meteoalarm_country", "")
         errors: dict[str, str] = {}

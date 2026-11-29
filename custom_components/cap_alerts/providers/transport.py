@@ -177,23 +177,28 @@ class BoundedResponse:
     """Expose the response methods used by providers with a decoded size cap."""
 
     def __init__(self, response: aiohttp.ClientResponse, limit: int) -> None:
+        """Bind a response to its maximum decoded body size."""
         self._response = response
         self._limit = limit
         self._body: bytes | None = None
 
     @property
     def status(self) -> int:
+        """Expose the upstream HTTP status without copying the response."""
         return self._response.status
 
     @property
     def headers(self) -> Mapping[str, str]:
+        """Expose response headers for status and validator checks."""
         return self._response.headers
 
     @property
     def content(self) -> BoundedResponse:
+        """Provide the streaming interface with enforced byte limits."""
         return self
 
     async def iter_chunked(self, size: int) -> AsyncIterator[bytes]:
+        """Yield decoded chunks while enforcing the total response size ceiling."""
         total = 0
         async for chunk in self._response.content.iter_chunked(size):
             total += len(chunk)
@@ -202,6 +207,7 @@ class BoundedResponse:
             yield chunk
 
     async def read(self) -> bytes:
+        """Read and cache a response body within the configured byte limit."""
         if self._body is None:
             data = bytearray()
             async for chunk in self.iter_chunked(65536):
@@ -210,11 +216,13 @@ class BoundedResponse:
         return self._body
 
     async def text(self) -> str:
+        """Decode a bounded response using its declared charset or UTF-8."""
         return (await self.read()).decode(self._response.charset or "utf-8")
 
     async def json(self, *, content_type: str | None = "application/json") -> Any:
         # The provider validates the JSON structure. Some authorities publish
         # GeoJSON or CAP JSON with a non-standard content type.
+        """Parse the bounded JSON body for subsequent provider schema validation."""
         return json.loads(await self.read())
 
 
@@ -222,13 +230,16 @@ class PublicSession:
     """Small request surface used by the provider protocol."""
 
     def __init__(self, client: aiohttp.ClientSession, allowed: frozenset[str]) -> None:
+        """Bind the shared anonymous HTTP client to a reviewed host allowlist."""
         self._client = client
         self._allowed = allowed
 
     def get(self, url: str, **kwargs: Any) -> Any:
+        """Open a guarded GET request context."""
         return self._request("GET", url, **kwargs)
 
     def head(self, url: str, **kwargs: Any) -> Any:
+        """Open a guarded HEAD request context."""
         return self._request("HEAD", url, **kwargs)
 
     @asynccontextmanager
@@ -242,6 +253,7 @@ class PublicSession:
         timeout: aiohttp.ClientTimeout | None = None,
         allow_redirects: bool = True,
     ) -> AsyncIterator[BoundedResponse]:
+        """Enforce destination, headers, redirect limits and body limits for a request."""
         target = validate_url(url, self._allowed)
         safe_headers = {
             k: v for k, v in (headers or {}).items() if k.lower() in _ALLOWED_HEADERS
@@ -306,6 +318,7 @@ class PublicSession:
 def _make_client(hass: HomeAssistant) -> aiohttp.ClientSession:
     # Private client: HA's shared client intentionally allows LAN integration
     # targets. The socket guard is specific to public CAP sources.
+    """Create the isolated public-feed client and register shutdown cleanup."""
     connector = aiohttp.TCPConnector(
         socket_factory=public_socket, limit=16, limit_per_host=5, ttl_dns_cache=60
     )
@@ -317,6 +330,7 @@ def _make_client(hass: HomeAssistant) -> aiohttp.ClientSession:
     )
 
     async def close(_event: Event) -> None:
+        """Close the isolated client when Home Assistant shuts down."""
         await client.close()
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_CLOSE, close)

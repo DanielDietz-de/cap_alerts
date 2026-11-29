@@ -66,6 +66,7 @@ class Redirected(Exception):
     """
 
     def __init__(self, url: str, location: str) -> None:
+        """Retain the source URL and redirect location for provider withdrawal handling."""
         super().__init__(f"{url} redirected to {location or '(no Location)'}")
         self.url = url
         self.location = location
@@ -92,6 +93,7 @@ class CAPContentCache:
     """
 
     def __init__(self, max_bytes: int = DEFAULT_MAX_BYTES) -> None:
+        """Initialize bounded cached bodies, shared in-flight requests and failure tracking."""
         self._max_bytes = max_bytes
         self._cache: OrderedDict[str, str] = OrderedDict()
         self._sizes: dict[str, int] = {}
@@ -119,6 +121,7 @@ class CAPContentCache:
         return self._total_bytes
 
     def __len__(self) -> int:
+        """Return the number of cached CAP response entries."""
         return len(self._cache)
 
     def _evict(self, url: str) -> None:

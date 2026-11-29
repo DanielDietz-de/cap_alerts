@@ -95,6 +95,7 @@ class ZoneDataFetchError(Exception):
     """The dataset was not installed; the file at the fixed path is untouched."""
 
     def __init__(self, reason: str, detail: str) -> None:
+        """Retain a reason code for a rejected or failed zone dataset download."""
         super().__init__(f"NWS zone data {reason}: {detail}")
         self.reason = reason
 
@@ -223,6 +224,7 @@ async def _fetch(
 ) -> bytes:
     # ``identity``: the file is already gzip. Asking for no transfer encoding
     # keeps the client from decompressing anything on the way in.
+    """Fetch the approved dataset with bounded, individually checked redirects."""
     headers = {"Accept-Encoding": "identity"}
     if user_agent:
         headers["User-Agent"] = user_agent
@@ -252,6 +254,7 @@ async def _fetch(
 async def _read_body(
     response: aiohttp.ClientResponse, progress: Progress | None
 ) -> bytes:
+    """Read a bounded dataset body without accepting transfer compression."""
     encoding = response.headers.get("Content-Encoding", "identity").strip().lower()
     if encoding not in ("", "identity"):
         # Refused before a byte of the body is read, so nothing is decompressed.
@@ -276,6 +279,7 @@ async def _read_body(
 
 
 def _announced_size(response: aiohttp.ClientResponse) -> int | None:
+    """Return a valid nonnegative declared content length if supplied."""
     try:
         size = int(response.headers["Content-Length"])
     except (KeyError, ValueError):

@@ -86,6 +86,7 @@ def compute_scope_key(data: Mapping[str, Any]) -> str:
     parts: list[str] = [provider]
 
     def add(label: str, value: Any) -> None:
+        """Append a nonempty labelled scope component to the canonical identity."""
         if value:
             parts.extend((label, str(value).strip()))
 

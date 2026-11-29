@@ -114,6 +114,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_bbk_region(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the validated district code."""
         errors: dict[str, str] = {}
         if user_input is not None:
             ars, err = _validate_ars(user_input[CONF_ZONE_ID])
@@ -134,6 +135,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_bbk_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the fixed German GPS location."""
         errors: dict[str, str] = {}
         if user_input is not None:
             gps, err = _validate_gps(user_input[CONF_GPS_LOC])
@@ -151,6 +153,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_bbk_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the selected moving GPS entity."""
         if user_input is not None:
             data = {
                 CONF_PROVIDER: "bbk",
@@ -167,6 +170,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_bbk(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported German civil-protection scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_bbk",
             menu_options=[
@@ -180,6 +184,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_bbk_region(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the validated district code."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -201,6 +206,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_bbk_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the fixed German GPS location."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -221,6 +227,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_bbk_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected moving GPS entity."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             new_data = {

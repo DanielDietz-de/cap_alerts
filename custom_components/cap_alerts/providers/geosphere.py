@@ -82,10 +82,12 @@ def _point(gps_loc: str) -> tuple[float, float]:
 
 
 def _request_url(lat: float, lon: float, lang: str) -> str:
+    """Build the GeoSphere coordinate and language query."""
     return f"{GEOSPHERE_WARNINGS_URL}?lon={lon}&lat={lat}&lang={lang}"
 
 
 def _language(options: Mapping[str, Any]) -> str:
+    """Select a supported response language with the provider default as fallback."""
     lang = str(options.get(CONF_LANGUAGE) or "").strip().lower()
     return lang if lang in GEOSPHERE_LANGUAGES else GEOSPHERE_LANGUAGES[0]
 
@@ -96,6 +98,7 @@ def _is_error(body: Any) -> bool:
 
 
 def _epoch(value: Any) -> str:
+    """Convert an epoch timestamp to ISO UTC, or empty text if invalid."""
     try:
         return datetime.fromtimestamp(int(value), timezone.utc).isoformat()
     except (TypeError, ValueError, OverflowError, OSError):
@@ -137,6 +140,7 @@ def _int(*values: Any) -> int | None:
 
 
 def _text(value: Any) -> str:
+    """Read a trimmed string from the GeoSphere payload."""
     return value.strip() if isinstance(value, str) else ""
 
 
@@ -199,6 +203,7 @@ _PARAMETER_KEYS = (
 
 
 def _parameters(props: Mapping[str, Any]) -> dict[str, Any]:
+    """Retain only reviewed nonempty provider parameters."""
     return {
         key: props[key] for key in _PARAMETER_KEYS if props.get(key) not in (None, "")
     }
@@ -298,10 +303,12 @@ class GeoSphereProvider:
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for Austrian weather alerts."""
         return "geosphere"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for Austrian weather alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(

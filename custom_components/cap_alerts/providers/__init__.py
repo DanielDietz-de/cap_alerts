@@ -122,19 +122,29 @@ class IngestHost(Protocol):
     """
 
     @property
-    def hass(self) -> HomeAssistant: ...
+    def hass(self) -> HomeAssistant:
+        """Expose the Home Assistant instance to an ingest implementation."""
+        ...
 
     @property
-    def entry_id(self) -> str: ...
+    def entry_id(self) -> str:
+        """Expose the owning configuration entry identity."""
+        ...
 
     @property
-    def timeout(self) -> int: ...
+    def timeout(self) -> int:
+        """Expose the configured network request deadline in seconds."""
+        ...
 
     @property
-    def user_agent(self) -> str: ...
+    def user_agent(self) -> str:
+        """Expose the anonymous feed request header."""
+        ...
 
     @property
-    def cap_content_cache(self) -> CAPContentCache | None: ...
+    def cap_content_cache(self) -> CAPContentCache | None:
+        """Expose the shared bounded document cache."""
+        ...
 
     def resolve_scope(self) -> tuple[dict[str, Any], dict[str, Any]]:
         """The entry's resolved ``(config, options)``, or ``ScopeUnresolvedError``."""
@@ -163,17 +173,27 @@ class PushIngest(Protocol):
     """
 
     @property
-    def connected(self) -> bool: ...
+    def connected(self) -> bool:
+        """Report whether the push transport is currently connected."""
+        ...
 
     @property
-    def resync_interval(self) -> timedelta: ...
+    def resync_interval(self) -> timedelta:
+        """Return the interval for authoritative reconciliation of push data."""
+        ...
 
     @property
-    def superseded_identifiers(self) -> frozenset[str]: ...
+    def superseded_identifiers(self) -> frozenset[str]:
+        """Return source identifiers superseded by ingested revisions."""
+        ...
 
-    async def async_start(self) -> None: ...
+    async def async_start(self) -> None:
+        """Start the ingest transport and its reconciliation lifecycle."""
+        ...
 
-    async def async_stop(self) -> None: ...
+    async def async_stop(self) -> None:
+        """Stop ingestion and release transport resources."""
+        ...
 
     async def async_backfill(
         self, config: Mapping[str, Any], options: Mapping[str, Any]
