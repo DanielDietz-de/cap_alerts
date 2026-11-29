@@ -140,7 +140,7 @@ The `incident` integration provides `IncidentEntity` as the base class, on top o
 
 ### 2.2 Identity and Lifecycle
 
-`unique_id` is the provider's stable lifecycle hash (§1.2). `entity_id` is `sensor.<slug(event)>_<short_hash>`, where the suffix is the first eight hex characters of SHA-1 over `unique_id`. Deriving the suffix from the hash avoids HA's `_2` numeric fallback, which otherwise disconnects history from the stable identity each time a collision resolves differently.
+`unique_id` is the provider's stable lifecycle hash (§1.2). `entity_id` is `sensor.<slug(event)>_<short_hash>`, where the suffix is the first eight hex characters of SHA-256 over `unique_id`. Deriving the suffix from the hash avoids HA's `_2` numeric fallback, which otherwise disconnects history from the stable identity each time a collision resolves differently.
 
 | Phase       | Behavior                                                                            |
 | :---------- | :---------------------------------------------------------------------------------- |

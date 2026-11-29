@@ -46,8 +46,8 @@ PARALLEL_UPDATES = 0
 
 
 def _short_hash(unique_id: str) -> str:
-    """Return the 8-char SHA-1 prefix used to disambiguate entity IDs (RFC §2.2)."""
-    return hashlib.sha1(unique_id.encode(), usedforsecurity=False).hexdigest()[:8]
+    """Return the 8-char SHA-256 prefix used to disambiguate entity IDs (RFC §2.2)."""
+    return hashlib.sha256(unique_id.encode()).hexdigest()[:8]
 
 
 def _alert_object_id(unique_id: str, event: str) -> str:
