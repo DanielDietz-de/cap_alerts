@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "observed_at": "2026-11-29T01:00:00+00:00",
+  "sources": [
+    {
+      "entity_id": "sensor.example_dwd_count",
+      "provider": "dwd",
+      "coverage": "complete",
+      "last_success": "2026-11-29T01:00:00+00:00",
+      "valid_until": "2026-11-29T01:10:30+00:00",
+      "next_transition_at": "2026-11-29T02:00:00+00:00",
+      "active": {
+        "count": 1,
+        "severity": "severe",
+        "top": {
+          "id": "example-incident",
+          "headline": "Example warning",
+          "event": "Storm",
+          "starts_at": "2026-11-29T00:30:00+00:00",
+          "expires_at": "2026-11-29T02:00:00+00:00",
+          "stale": false,
+          "advisory": false,
+          "confirmed": true,
+          "timing_unknown": false
+        }
+      },
+      "upcoming": {"count": 0, "severity": "none", "top": null}
+    },
+    {
+      "entity_id": "sensor.example_bbk_count",
+      "provider": "bbk",
+      "coverage": "partial",
+      "last_success": "2026-11-29T01:00:00+00:00",
+      "valid_until": "2026-11-29T01:10:30+00:00",
+      "next_transition_at": null,
+      "active": {"count": null, "severity": "unknown", "top": null},
+      "upcoming": {"count": null, "severity": "unknown", "top": null}
+    }
+  ]
+}

@@ -45,9 +45,7 @@ Usage (stdlib only — run with system python3, no venv needed):
     scripts/geometry_conformance.py --host http://localhost:8123
     scripts/geometry_conformance.py --json findings.json
 
-Auth: ``$HA_TOKEN``, or ``--token``. ``scripts/dev_relocate.py`` documents how
-to mint one from the dev container's refresh token if you have no long-lived
-token to hand.
+Auth: requires a dedicated, revocable test credential in $HA_TOKEN.
 
 Exit status is 1 when any conformance check failed, so it can gate a release.
 """
@@ -64,6 +62,8 @@ import urllib.request
 from collections import Counter
 from typing import Any
 
+from flow_walk import HAClient
+
 AREAL = {"Polygon", "MultiPolygon"}
 PUNCTUAL = {"Point", "MultiPoint"}
 KNOWN_TYPES = AREAL | PUNCTUAL
@@ -79,11 +79,12 @@ BBOX_TOLERANCE = 1e-6
 
 def api(host: str, token: str, path: str, timeout: int = 30) -> tuple[Any | None, Any]:
     """GET a JSON endpoint. Returns ``(payload, error)`` — never raises."""
+    client = HAClient(host, token)
     req = urllib.request.Request(
         f"{host}{path}", headers={"Authorization": f"Bearer {token}"}
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with client._opener.open(req, timeout=timeout) as resp:
             return json.loads(resp.read()), None
     except urllib.error.HTTPError as err:
         return None, err.code
@@ -388,24 +389,20 @@ def main() -> int:
         default=os.environ.get("HA_HOST", "http://localhost:8123"),
         help="Home Assistant base URL (default: %(default)s)",
     )
-    parser.add_argument(
-        "--token",
-        default=os.environ.get("HA_TOKEN", ""),
-        help="long-lived access token (default: $HA_TOKEN)",
-    )
     parser.add_argument("--json", dest="json_out", help="write full findings here")
     args = parser.parse_args()
 
-    if not args.token:
-        print("error: pass --token or set $HA_TOKEN", file=sys.stderr)
+    token = os.environ.get("HA_TOKEN")
+    if not token:
+        print("error: set $HA_TOKEN", file=sys.stderr)
         return 2
 
-    states, err = api(args.host, args.token, "/api/states")
+    states, err = api(args.host, token, "/api/states")
     if states is None:
         print(f"error: cannot read /api/states: {err}", file=sys.stderr)
         return 2
 
-    found = collect(args.host, args.token, states)
+    found = collect(args.host, token, states)
     report(found)
 
     if args.json_out:

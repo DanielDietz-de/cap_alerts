@@ -355,13 +355,14 @@ def test_restored_absent_alert_is_retained_to_its_expiry(hass, registry, alert_f
     assert retained.severity_normalized == "moderate"
 
 
+@pytest.mark.parametrize("incomplete", [False, True])
 def test_restored_alert_expired_while_down_is_removed_with_its_fields(
-    hass, registry, alert_factory
+    hass, registry, alert_factory, incomplete
 ):
     """On the first reconciliation, not the second: the record knows its expiry."""
     store = _restored(hass, a={**RECORD, "expires": "2026-01-01T00:00:00+00:00"})
 
-    result = store.process([])
+    result = store.process([], incomplete=incomplete)
 
     assert result == []
     (removed,) = _payloads(hass, EVENT_INCIDENT_REMOVED)

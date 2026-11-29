@@ -98,6 +98,7 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
         "reconfigure_au",
         "reconfigure_geosphere",
         "reconfigure_twc",
+        "reconfigure_dwd",
     ]
 
 
@@ -158,6 +159,10 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
             ],
         ),
         ("reconfigure_twc", ["reconfigure_twc_region", "reconfigure"]),
+        (
+            "reconfigure_dwd",
+            ["reconfigure_dwd_gps_loc", "reconfigure_dwd_cell", "reconfigure"],
+        ),
     ],
 )
 @pytest.mark.asyncio
@@ -267,7 +272,7 @@ async def test_reconfigure_nws_tracker_carries_the_current_entity(
     result = await _submit(hass, result, {CONF_TRACKER_ENTITY: _NEW_TRACKER})
     assert result["type"] == "abort"
     assert entry.data == {CONF_PROVIDER: "nws", CONF_TRACKER_ENTITY: _NEW_TRACKER}
-    assert entry.title == "CAP Alerts NWS (tablet)"
+    assert entry.title == "CAP Alerts NWS (mobile location)"
 
 
 # ---------------------------------------------------------------------------
@@ -571,7 +576,7 @@ async def test_reconfigure_meteoalarm_country_source_carries_all_three_fields(
         CONF_TRACKER_ENTITY: _NEW_TRACKER,
         CONF_COUNTRY_ENTITY: "sensor.travel_country",
     }
-    assert entry.title == "CAP Alerts METEOALARM (auto: tablet)"
+    assert entry.title == "CAP Alerts METEOALARM (auto: mobile location)"
 
 
 # ---------------------------------------------------------------------------
@@ -799,4 +804,4 @@ async def test_reconfigure_gdacs_tracker_carries_the_current_entity(
     result = await _submit(hass, result, {CONF_TRACKER_ENTITY: _NEW_TRACKER})
     assert result["type"] == "abort"
     assert entry.data == {CONF_PROVIDER: "gdacs", CONF_TRACKER_ENTITY: _NEW_TRACKER}
-    assert entry.title == "CAP Alerts GDACS (tablet)"
+    assert entry.title == "CAP Alerts GDACS (mobile location)"

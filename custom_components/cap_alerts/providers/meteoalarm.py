@@ -92,6 +92,7 @@ from .gps import alert_polygons, parse_gps, point_in_polygon
 from .meteoalarm_conventions import CONVENTIONS as _CONVENTIONS
 from .meteoalarm_conventions import METEOALARM_REGION_SCHEMES
 from .meteoalarm_conventions import meteoalarm_region_codes as _region_codes
+from .quality import mark_incomplete
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -155,6 +156,7 @@ def _drop_non_warnings(alerts: list[CAPAlert]) -> list[CAPAlert]:
 
 
 def _keeps(alert: CAPAlert) -> bool:
+    """Apply the registered sender-specific alert admission convention."""
     keep = _sender_conventions(alert).keep
     return keep is None or keep(alert)
 
@@ -491,6 +493,7 @@ def _first(value: Any) -> str:
 
 
 def _info_text(info: Mapping[str, Any] | None, key: str) -> str:
+    """Read a text field from an optional MeteoAlarm information block."""
     if info is None:
         return ""
     return str(info.get(key) or "")
@@ -717,13 +720,6 @@ async def _read_feed(
     kept = feeds.kept.get(slug)
     if kept is not None:
         kept.asked_at = now
-        if now - kept.read_at < METEOALARM_FULL_REFRESH and await _length_unchanged(
-            session, url, len(kept.body), user_agent
-        ):
-            _LOGGER.debug(
-                "MeteoAlarm %s: unchanged, %d bytes kept", slug, len(kept.body)
-            )
-            return kept.body
 
     async with session.get(url, headers=_headers(user_agent)) as resp:
         if resp.status != 200:
@@ -857,10 +853,12 @@ class MeteoAlarmProvider:
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for European weather alerts."""
         return "meteoalarm"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for European weather alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(
@@ -958,6 +956,7 @@ class MeteoAlarmProvider:
         region_entries: dict[int, tuple[RegionEntry, ...]] = {}
         for warning in warnings:
             if not isinstance(warning, dict):
+                mark_incomplete("warning_invalid")
                 continue
             alert = _warning_to_alert(
                 warning, preferred_prefix, include_tests=include_tests

@@ -26,6 +26,7 @@ import contextlib
 import logging
 import random
 import re
+import socket
 import ssl
 from collections.abc import Awaitable, Callable
 
@@ -47,6 +48,10 @@ _MAX_BUFFER_CHARS = 8 * 1024 * 1024
 
 # Read chunk size for the byte stream.
 _READ_CHUNK = 65536
+
+# Bound each TCP/TLS attempt so an unreachable IPv6 route cannot prevent
+# fallback to another vetted address. External task cancellation still wins.
+_CONNECT_TIMEOUT_S = 15
 
 # How long to wait for the TLS shutdown handshake when dropping a connection.
 _CLOSE_TIMEOUT_S = 5
@@ -80,6 +85,7 @@ class NAADStreamClient:
         heartbeat_sender_prefix: str = NAAD_STREAM_HEARTBEAT_SENDER_PREFIX,
         logger: logging.Logger | None = None,
     ) -> None:
+        """Initialize TLS transport, reconnect limits, framing and ingest callbacks."""
         self._host = host
         self._port = port
         self._on_alert_doc = on_alert_doc
@@ -103,6 +109,7 @@ class NAADStreamClient:
     async def _default_connect(
         self,
     ) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+        """Resolve and connect to a permitted public NAAD endpoint using verified TLS."""
         ctx = self._ssl_context
         if ctx is None:
             # Building a context loads the CA bundle from disk, which must not
@@ -114,7 +121,33 @@ class NAADStreamClient:
                 None, ssl.create_default_context
             )
             self._ssl_context = ctx
-        return await asyncio.open_connection(self._host, self._port, ssl=ctx)
+        from .transport import public_address
+
+        results = await asyncio.get_running_loop().getaddrinfo(
+            self._host, self._port, type=socket.SOCK_STREAM
+        )
+        last_error: OSError | None = None
+        for family, _, _, _, address in results:
+            target = str(address[0])
+            if not public_address(target):
+                continue
+            try:
+                async with asyncio.timeout(_CONNECT_TIMEOUT_S):
+                    return await asyncio.open_connection(
+                        target,
+                        self._port,
+                        ssl=ctx,
+                        server_hostname=self._host,
+                        family=family,
+                    )
+            except OSError as err:
+                # TCP, timeout and TLS failures are specific to this address.
+                # Try the other validated results, always with the same TLS
+                # context and original hostname. CancelledError propagates.
+                last_error = err
+        if last_error is not None:
+            raise OSError("All public warning stream addresses failed") from last_error
+        raise OSError("Blocked non-public warning stream address")
 
     @property
     def connected(self) -> bool:
@@ -148,6 +181,7 @@ class NAADStreamClient:
         self._close_writer()
 
     def _close_writer(self) -> None:
+        """Close the current stream writer safely and clear its reference."""
         writer = self._writer
         self._writer = None
         if writer is not None:
@@ -195,6 +229,7 @@ class NAADStreamClient:
             self._set_connected(False)
 
     async def _run(self) -> None:
+        """Maintain the stream connection with reconnect backoff until stopped."""
         backoff = self._backoff_min_s
         first = True
         failures = 0
@@ -334,12 +369,14 @@ class NAADStreamClient:
     async def _dispatch(self, doc_str: str) -> None:
         # Both callbacks get the raw document: classification is the transport's
         # job, reading anything out of the document is the caller's.
+        """Route a framed document to the heartbeat or alert callback."""
         if self._is_heartbeat(doc_str):
             await self._on_heartbeat(doc_str)
         else:
             await self._on_alert_doc(doc_str)
 
     def _is_heartbeat(self, doc_str: str) -> bool:
+        """Recognize the configured sender and system heartbeat document format."""
         sender_m = _SENDER_RE.search(doc_str)
         if sender_m and sender_m.group(1).startswith(self._heartbeat_sender_prefix):
             return True
@@ -347,6 +384,7 @@ class NAADStreamClient:
         return status_m is not None and status_m.group(1) == "System"
 
     async def _safe_backfill(self) -> None:
+        """Request reconciliation without letting a transient failure terminate streaming."""
         try:
             await self._on_backfill_needed()
         except asyncio.CancelledError:
@@ -356,4 +394,5 @@ class NAADStreamClient:
 
     async def _sleep_backoff(self, backoff: float) -> None:
         # Full jitter: sleep a random fraction of the current backoff ceiling.
+        """Sleep for a randomized delay bounded by the current reconnect backoff."""
         await asyncio.sleep(random.uniform(0, backoff))

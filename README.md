@@ -8,9 +8,9 @@ its own sensor. The state is a normalized severity, the attributes are the
 alert's [CAP 1.2](https://docs.oasis-open.org/emergency/cap/v1.2/CAP-v1.2.html)
 fields. An automation picks a location and a severity in the editor and fires
 when an alert is issued, escalates, ends or comes into effect. The events
-underneath are on the bus for anything else. Home Assistant 2026.9.0 or newer.
+underneath are on the bus for anything else. Home Assistant 2026.11.3 or newer.
 
-[![One entry's alert entities on its device page, the six CAP Alerts triggers in the automation editor, and one of them configured with a device as target and a severity floor](https://raw.githubusercontent.com/seevee/cap_alerts/main/docs/img/hero-adaptive.svg)](https://raw.githubusercontent.com/seevee/cap_alerts/main/docs/img/hero-light.webp)
+[![One entry's alert entities on its device page, the six CAP Alerts triggers in the automation editor, and one of them configured with a device as target and a severity floor](docs/img/hero-adaptive.svg)](docs/img/hero-light.webp)
 
 *An entry's alert entities, the integration's triggers in the automation
 editor, and one configured: a location as target, a severity as the floor. Home
@@ -36,6 +36,7 @@ holds the field evidence behind it, one page per finding.
 | **WMO** | WMO Severe Weather Information Centre, plus each service's own feed | About 100 national services with no dedicated provider | Source ID from the live SWIC registry (`mx-smn-es`), with an optional GPS filter |
 | **GDACS** | Global Disaster Alert and Coordination System | Worldwide earthquakes, cyclones, floods, volcanoes, droughts, wildfires, tsunamis | Worldwide, GPS, or `device_tracker` entity |
 | **BBK** | German federal civil protection (the NINA app backend) | Germany: MoWaS, KATWARN, BIWAPP, LHP flood warnings, DWD weather warnings of level 3 and up | District (Regionalschlüssel, `09564`), GPS, or `device_tracker` entity |
+| **DWD** | Deutscher Wetterdienst, official CAP Open Data | Germany: all four weather warning levels, advance advisories, heat/UV and other hazards in the official CAP status product | Fixed GPS coordinates or nine-digit WARNCELLID (municipality, district, inland lake or coast) |
 | **AU** | Australian state fire and emergency services | NSW (RFS), Queensland (QFD), Western Australia (DFES), Tasmania (TasALERT): bushfires and incidents, plus SES weather warnings on TasALERT | State |
 | **GeoSphere** | GeoSphere Austria (the former ZAMG) Warn API | Austria, per municipality: wind, rain, snow, black ice, thunderstorm, heat and cold warnings | GPS, or `device_tracker` entity |
 | **TWC** | U.S. Tsunami Warning Centers (NTWC Palmer, PTWC Honolulu) | Tsunami warnings, advisories, watches and information statements for Alaska, BC and the U.S. West Coast; the U.S. East and Gulf coasts; Hawaii; Guam and the Northern Marianas; American Samoa; Puerto Rico and the U.S. Virgin Islands | Region |
@@ -52,9 +53,59 @@ The MeteoAlarm region picker lists `EMMA_ID` codes for most countries, `NUTS`
 codes for some, and area names where a feed publishes no geocodes.
 
 GDACS, BBK, TWC and the Australian state feeds carry non-weather hazards, and
-are the reason the model is a CAP model rather than a weather model. Further providers (BoM, a direct DWD feed, …)
+are the reason the model is a CAP model rather than a weather model. Further providers (BoM, …)
 plug in behind the same provider protocol; see
 [Contributing](CONTRIBUTING.md#adding-a-provider).
+
+## Warning summary for dashboards
+
+Use the [fixed-location aggregate](docs/location-status.md) or the authenticated
+[versioned summary API](docs/summary-contract.md) for current and upcoming
+warnings, source health, freshness and the full four-level CAP severity scale.
+See [privacy](docs/privacy.md), [security](SECURITY.md), and the
+[code and operations reference](docs/code-operations-reference.md).
+
+## Direct DWD warnings (Germany)
+
+Select **DWD (Germany)** in the CAP Alerts provider menu. For a fixed home
+location, select **Fixed GPS coordinates**. The Home Assistant latitude and
+longitude are prefilled; they are used only to resolve the official DWD
+warning cell at setup and once per provider runtime, not to follow a phone.
+Alternatively select **Warning cell ID** and enter a nine-digit DWD
+WARNCELLID. District IDs use the district status feed; the other supported
+cells use the municipal status feed. A point outside the municipal warning
+coverage is rejected. No coordinates are sent to the national CAP ZIP feed.
+
+The official German-language CAP status archive includes the current warning
+set, including levels 1 (Minor), 2 (Moderate), 3 (Severe), 4 (Extreme), and
+advance advisories (CAP urgency Future). It supplies original warning texts,
+instructions, start/end timestamps, hazard codes and geographic polygons.
+DWD exclusion polygons become holes; warnings without geometry remain
+available by their warning cell. CAP references link revisions. A successful
+full snapshot may withdraw warnings; corrupt, stale or failed downloads
+instead make the provider unavailable. No API key is required.
+
+To combine direct DWD with BBK/NINA at the same location, switch off
+**Include DWD weather relay** in BBK's options. MoWaS, KATWARN, BIWAPP and
+flood warnings remain active. The relay is enabled by default for existing
+BBK entries; there is no automatic cross-entry deduplication. Keep it enabled
+unless the direct DWD entry covers the same area.
+
+Official sources: [DWD CAP status feed](https://opendata.dwd.de/weather/alerts/cap/),
+[DWD GeoServer](https://maps.dwd.de/geoserver/web/),
+[DWD Open Data warning documentation](https://www.dwd.de/DE/leistungen/opendata/help/warnungen/warnungen.html).
+These are supplementary notifications, not a replacement for official
+warning apps or Cell Broadcast.
+
+## Fork releases and Home Assistant compatibility
+
+Releases of this fork use **YYYY.M.PATCH**, aligned with the reference
+Home Assistant Core release family; PATCH is the fork's own sequential
+release number, not the Home Assistant patch. The first release is
+`2026.11.1` (reference Core 2026.11.3, minimum Core 2026.11.3).
+Marketplace/HACS installs the named GitHub release `v2026.11.1` and its
+`cap_alerts.zip` asset; the default branch is hidden. See
+[Release policy](docs/fork-release-policy.md).
 
 ## Limits
 
@@ -77,14 +128,14 @@ second one, and a way to automate on it.
 
 ## Installation
 
-Requires Home Assistant 2026.9.0 or newer.
+Requires Home Assistant 2026.11.3 or newer.
 
 **HACS or the Marketplace.** CAP Alerts is in the HACS default store. From
 Home Assistant 2026.11 that store is built in as the Marketplace, so on
 either one search for **CAP Alerts**, install it, and restart Home Assistant.
 The badge opens it directly:
 
-[![Open CAP Alerts in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=seevee&repository=cap_alerts&category=integration)
+[![Open CAP Alerts in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DanielDietz-de&repository=cap_alerts&category=integration)
 
 Added it earlier as a custom repository? Nothing to change. Both pick up the
 store listing on their own and update it like any other store entry.
@@ -162,6 +213,21 @@ is Zhangjiakou. It exists for sources with no per-alert geometry and no region
 picker, notably WMO's `cn-cma-xx`, where `13` cuts a country-wide entry from
 about 234 alerts to 28. Code lengths vary within a scheme, so prefer the
 leading digits over a full code.
+
+## Location status for overlays
+
+Create the fixed-location DWD and BBK entries first. Add another CAP Alerts
+entry, choose **Location status**, assign a name and explicitly select all
+required sources covering the same location. The aggregate is local, independent
+of a particular dashboard and has no additional network polling.
+
+Only state `clear` together with `all_clear: true`, `coverage: complete`
+and an unexpired `fresh_until` means verified all-clear. A failed BBK channel,
+missing entry or stale feed cannot turn the overlay green. A known warning
+remains visible during a partial outage.
+
+See [the versioned overlay contract](docs/location-status.md),
+[privacy and operation](docs/privacy.md) and [security reporting](SECURITY.md).
 
 ## Entities
 
@@ -343,7 +409,7 @@ The companion
 [Weather Alerts Card](https://github.com/seevee/weather_alerts_card) renders
 severity, progress bars, expandable details and an affected-area map.
 
-[![Alerts rendered by the companion Weather Alerts Card](https://raw.githubusercontent.com/seevee/weather_alerts_card/main/img/hero-adaptive.svg)](https://github.com/seevee/weather_alerts_card)
+[Companion Weather Alerts Card screenshots](https://github.com/seevee/weather_alerts_card)
 
 [HA Alert Card](https://github.com/DTekNO/ha-alert-card) is a compact list
 alternative. Its `device:` source follows the alert entities as they come and

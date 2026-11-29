@@ -163,10 +163,10 @@ async def test_reports_provider_scope_and_endpoint(hass):
     payload = await _payload(hass, entry)
 
     assert payload["entry"]["provider"] == "nws"
-    assert payload["entry"]["scope"] == {"mode": "zone", "value": "OHZ049"}
+    assert payload["entry"]["scope"] == {"mode": "zone", "value": REDACTED}
     assert payload["source"]["endpoints"] == [
-        "https://api.weather.gov/alerts/active?zone=OHZ049",
-        "https://api.weather.gov/alerts?message_type=cancel&zone=OHZ049",
+        f"https://api.weather.gov/alerts/active?zone={REDACTED}",
+        f"https://api.weather.gov/alerts?message_type=cancel&zone={REDACTED}",
     ]
     assert payload["update"]["last_success"] == "2026-08-12T10:00:00+00:00"
     assert payload["update"]["last_change"] == "2026-08-12T09:30:00+00:00"
@@ -373,7 +373,7 @@ async def test_reports_the_active_filters(hass):
     filters = (await _payload(hass, entry))["filters"]
 
     assert filters["exclude_marine"] is True
-    assert filters["geocode_prefixes"] == ["OHZ", "OHC"]
+    assert filters["geocode_prefixes"] == REDACTED
     assert filters["include_test_messages"] is False
 
 
@@ -493,7 +493,7 @@ async def test_an_alert_row_names_its_entity(hass):
 
     row = (await _payload(hass, entry))["alerts"]["entries"][0]
 
-    assert row["entity_id"] == "sensor.cap_alert_tornado_warning_3f2a"
+    assert row["entity_id"] == REDACTED
 
 
 async def test_alert_rows_are_capped_and_the_remainder_is_counted(hass):
@@ -672,9 +672,9 @@ async def test_a_bbk_district_entry_reports_its_dashboard(hass):
 
     payload = await _payload(hass, entry)
 
-    assert payload["entry"]["scope"] == {"mode": "zone", "value": "095640000000"}
+    assert payload["entry"]["scope"] == {"mode": "zone", "value": REDACTED}
     assert payload["source"]["endpoints"] == [
-        "https://warnung.bund.de/api31/dashboard/095640000000.json"
+        f"https://warnung.bund.de/api31/dashboard/{REDACTED}.json"
     ]
 
 
@@ -893,13 +893,15 @@ async def test_an_http_error_from_the_client_is_reported_without_its_url(monkeyp
             )
 
     coordinator._provider = _Provider()
-    monkeypatch.setattr(coordinator_mod, "async_get_clientsession", lambda hass: None)
+    monkeypatch.setattr(
+        coordinator_mod, "async_get_clientsession", lambda hass, provider: None
+    )
 
     with pytest.raises(ProviderError) as excinfo:
         await coordinator._fetch({}, {})
 
     message = str(excinfo.value)
-    assert message.startswith("nws: HTTP 200 Attempt to decode JSON")
+    assert message == "nws: HTTP 200"
     assert "point=" not in message
     assert "40.7128" not in message
 
@@ -987,10 +989,10 @@ async def test_download_view_serves_a_live_entry(
     assert payload["entry"]["resolved"]["options"][CONF_LANGUAGE] == "en-CA"
     assert payload["alerts"]["total"] == 1
     row = payload["alerts"]["entries"][0]
-    assert row["entity_id"].startswith("sensor.") and "cap_alert_" in row["entity_id"]
+    assert row["entity_id"] == REDACTED
     assert row["identifier"] == "urn:oid:A"
     assert row["sender"] == "CWTO"
-    assert row["geocodes"]["SGC"] == ["3506008"]
+    assert row["geocodes"]["SGC"] == REDACTED
     assert "description" not in row
     assert payload["conventions"]["rows_in_effect"][0]["key"] == "eccc"
 
@@ -1008,3 +1010,15 @@ async def test_reports_what_the_restore_file_did(hass):
         "seeded_at_boot": 3,
         "last_saved": "2026-08-12T10:05:00+00:00",
     }
+
+
+async def test_dwd_endpoints_and_location_are_redacted(hass):
+    for config, product in [
+        ({CONF_GPS_LOC: "51.23,6.78"}, "COMMUNEUNION"),
+        ({CONF_ZONE_ID: "105111000"}, "DISTRICT"),
+    ]:
+        entry = _entry({CONF_PROVIDER: "dwd", **config})
+        payload = await _payload(hass, entry)
+        assert f"/{product}_EVENT_STAT/" in payload["source"]["endpoints"][0]
+        assert "https://maps.dwd.de/geoserver/dwd/wfs" in payload["source"]["endpoints"]
+        assert "51.23,6.78" not in json.dumps(payload)

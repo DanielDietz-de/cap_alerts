@@ -31,14 +31,14 @@ def test_nws_zone_title():
 def test_nws_gps_title():
     assert (
         _compute({CONF_PROVIDER: "nws", CONF_GPS_LOC: "40.7,-74.0"})
-        == "CAP Alerts NWS (40.7,-74.0)"
+        == "CAP Alerts NWS (fixed location)"
     )
 
 
 def test_nws_tracker_title():
     assert (
         _compute({CONF_PROVIDER: "nws", CONF_TRACKER_ENTITY: "device_tracker.phone"})
-        == "CAP Alerts NWS (phone)"
+        == "CAP Alerts NWS (mobile location)"
     )
 
 
@@ -54,14 +54,14 @@ def test_eccc_province_title():
 def test_eccc_gps_title():
     assert (
         _compute({CONF_PROVIDER: "eccc", CONF_GPS_LOC: "45.4,-75.7"})
-        == "CAP Alerts ECCC (45.4,-75.7)"
+        == "CAP Alerts ECCC (fixed location)"
     )
 
 
 def test_eccc_tracker_title():
     assert (
         _compute({CONF_PROVIDER: "eccc", CONF_TRACKER_ENTITY: "device_tracker.phone"})
-        == "CAP Alerts ECCC (phone)"
+        == "CAP Alerts ECCC (mobile location)"
     )
 
 
@@ -81,7 +81,7 @@ def test_meteoalarm_gps_polygon_uses_lat_lon():
         CONF_COUNTRY: "DE",
         CONF_GPS_LOC: "52.52,13.405",
     }
-    assert _compute(data) == "CAP Alerts METEOALARM (52.52,13.405)"
+    assert _compute(data) == "CAP Alerts METEOALARM (fixed location)"
 
 
 def test_meteoalarm_region_picker_single():
@@ -138,7 +138,7 @@ def test_meteoalarm_tracker_title():
         CONF_COUNTRY: "DE",
         CONF_TRACKER_ENTITY: "device_tracker.phone",
     }
-    assert _compute(data) == "CAP Alerts METEOALARM (phone)"
+    assert _compute(data) == "CAP Alerts METEOALARM (mobile location)"
 
 
 def test_meteoalarm_country_source_title():
@@ -148,7 +148,7 @@ def test_meteoalarm_country_source_title():
         CONF_TRACKER_ENTITY: "device_tracker.van",
         CONF_COUNTRY_ENTITY: "sensor.geolocator_country",
     }
-    assert _compute(data) == "CAP Alerts METEOALARM (auto: van)"
+    assert _compute(data) == "CAP Alerts METEOALARM (auto: mobile location)"
 
 
 # --- WMO ---------------------------------------------------------------------
@@ -167,7 +167,7 @@ def test_wmo_gps_appends_coordinates_to_source_name():
         CONF_SOURCE_ID: "mx-smn-es",
         CONF_GPS_LOC: "19.4326,-99.1332",
     }
-    assert _compute(data) == "CAP Alerts WMO (Mexico (SMN, Spanish) (19.4326,-99.1332))"
+    assert _compute(data) == "CAP Alerts WMO (Mexico (SMN, Spanish) (fixed location))"
 
 
 def test_wmo_unlisted_source_falls_back_to_id():
@@ -184,7 +184,7 @@ def test_wmo_tracker_title():
         CONF_SOURCE_ID: "mx-smn-es",
         CONF_TRACKER_ENTITY: "device_tracker.phone",
     }
-    assert _compute(data) == "CAP Alerts WMO (Mexico (SMN, Spanish) (phone))"
+    assert _compute(data) == "CAP Alerts WMO (Mexico (SMN, Spanish) (mobile location))"
 
 
 # --- BBK ---------------------------------------------------------------------
@@ -200,7 +200,7 @@ def test_bbk_region_title():
 def test_bbk_gps_title():
     assert (
         _compute({CONF_PROVIDER: "bbk", CONF_GPS_LOC: "52.52,13.405"})
-        == "CAP Alerts BBK (52.52,13.405)"
+        == "CAP Alerts BBK (fixed location)"
     )
 
 
@@ -225,7 +225,7 @@ def test_gdacs_global_title():
 def test_gdacs_gps_title():
     assert (
         _compute({CONF_PROVIDER: "gdacs", CONF_GPS_LOC: "35.6762,139.6503"})
-        == "CAP Alerts GDACS (35.6762,139.6503)"
+        == "CAP Alerts GDACS (fixed location)"
     )
 
 
@@ -233,7 +233,7 @@ def test_gdacs_tracker_title():
     # Must not read as "Global": the tracker case comes before the GPS default.
     assert (
         _compute({CONF_PROVIDER: "gdacs", CONF_TRACKER_ENTITY: "device_tracker.phone"})
-        == "CAP Alerts GDACS (phone)"
+        == "CAP Alerts GDACS (mobile location)"
     )
 
 
@@ -252,7 +252,7 @@ def test_unrecognized_data_falls_back_to_unknown():
 def test_geosphere_gps_title():
     assert (
         _compute({CONF_PROVIDER: "geosphere", CONF_GPS_LOC: "48.2082,16.3738"})
-        == "CAP Alerts GEOSPHERE (48.2082,16.3738)"
+        == "CAP Alerts GEOSPHERE (fixed location)"
     )
 
 

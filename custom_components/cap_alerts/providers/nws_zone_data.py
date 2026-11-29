@@ -88,6 +88,7 @@ class ZoneDataUnavailableError(Exception):
     """
 
     def __init__(self, reason: str, detail: str) -> None:
+        """Retain the reason code for an unavailable verified zone dataset."""
         super().__init__(f"NWS zone data {reason}: {detail}")
         self.reason = reason
 
@@ -209,6 +210,7 @@ class ZoneData:
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the shared local zone dataset holder and its access lock."""
         self._hass = hass
         self._zones: ZoneSet | None = None
         self._sha256: str | None = None

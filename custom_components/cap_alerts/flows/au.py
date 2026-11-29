@@ -94,6 +94,7 @@ class AUFlowMixin(ScopedEntryFlowMixin):
     ) -> ConfigFlowResult:
         # No validator: the dropdown is closed, so the schema itself rejects
         # anything outside ``AU_STATE_LABELS`` before the step sees it.
+        """Validate and create the entry using the selected Australian state."""
         if user_input is not None:
             data = {CONF_PROVIDER: "au", CONF_PROVINCE: user_input[CONF_PROVINCE]}
             return await self._async_create_scoped_entry(data)
@@ -104,6 +105,7 @@ class AUFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_au(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported Australian state emergency scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_au",
             menu_options=["reconfigure_au_state", "reconfigure"],
@@ -112,6 +114,7 @@ class AUFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_au_state(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected Australian state."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             new_data = {CONF_PROVIDER: "au", CONF_PROVINCE: user_input[CONF_PROVINCE]}

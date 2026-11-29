@@ -10,8 +10,6 @@ from typing import Any
 import aiohttp
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
@@ -29,11 +27,12 @@ from ..const import (
     CONF_TRACKER_ENTITY,
     CONFIG_FLOW_TIMEOUT,
     DEFAULT_WMO_FEED_SOURCE,
+    USER_AGENT,
     WMO_FEED_SOURCES,
     WMO_LANGUAGES,
     WMO_SOURCE_NAMES,
-    user_agent_for,
 )
+from ..providers.transport import async_get_clientsession
 from ..providers.wmo import (
     async_any_feed_available,
     async_authority_feed_available,
@@ -157,11 +156,11 @@ async def async_validate_options(
         else async_any_feed_available
     )
     source_id = str(entry.data.get(CONF_SOURCE_ID, "") or "").strip()
-    user_agent = user_agent_for(await async_get_instance_id(hass))
+    user_agent = USER_AGENT
     try:
         async with asyncio.timeout(CONFIG_FLOW_TIMEOUT):
             available = await check(
-                async_get_clientsession(hass), source_id, user_agent=user_agent
+                async_get_clientsession(hass, "wmo"), source_id, user_agent=user_agent
             )
     except (TimeoutError, aiohttp.ClientError, ValueError):
         available = False
@@ -183,7 +182,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
         )
         if cached is not None:
             return cached
-        options = await fetch_wmo_sources(async_get_clientsession(self.hass))
+        options = await fetch_wmo_sources(async_get_clientsession(self.hass, "wmo"))
         if not options:
             options = sorted(WMO_SOURCE_NAMES.items(), key=lambda item: item[1])
         self._wmo_source_options_cache = options
@@ -200,6 +199,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_wmo_source(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Guide setup through the authority feed before selecting its location filter."""
         errors: dict[str, str] = {}
         if user_input is not None:
             source_id, err = _validate_wmo_source(user_input[CONF_SOURCE_ID])
@@ -239,6 +239,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_wmo_filter(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Guide setup through the available geographic filtering modes."""
         return self.async_show_menu(
             step_id="wmo_filter",
             menu_options=[
@@ -253,6 +254,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_wmo_country_wide(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the authority-wide warning scope."""
         source_id = getattr(self, "_wmo_source_id", "")
         data = {CONF_PROVIDER: "wmo", CONF_SOURCE_ID: source_id}
         return await self._async_create_scoped_entry(data)
@@ -260,6 +262,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_wmo_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the fixed GPS point."""
         errors: dict[str, str] = {}
         source_id = getattr(self, "_wmo_source_id", "")
         if user_input is not None:
@@ -282,6 +285,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_wmo_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the selected moving GPS entity."""
         source_id = getattr(self, "_wmo_source_id", "")
         if user_input is not None:
             data = {
@@ -334,11 +338,13 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_wmo(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported WMO authority scope modes for reconfiguration."""
         return await self.async_step_reconfigure_wmo_source()
 
     async def async_step_reconfigure_wmo_source(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Guide reconfiguration through the authority feed before selecting its location filter."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -381,6 +387,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_wmo_filter(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Guide reconfiguration through the available geographic filtering modes."""
         return self.async_show_menu(
             step_id="reconfigure_wmo_filter",
             menu_options=[
@@ -395,6 +402,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_wmo_country_wide(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the authority-wide warning scope."""
         entry = self._get_reconfigure_entry()
         source_id = getattr(self, "_wmo_source_id", "")
         new_data = {CONF_PROVIDER: "wmo", CONF_SOURCE_ID: source_id}
@@ -403,6 +411,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_wmo_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the fixed GPS point."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         source_id = getattr(self, "_wmo_source_id", "")
@@ -428,6 +437,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_wmo_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected moving GPS entity."""
         entry = self._get_reconfigure_entry()
         source_id = getattr(self, "_wmo_source_id", "")
         if user_input is not None:

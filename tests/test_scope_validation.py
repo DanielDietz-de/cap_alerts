@@ -495,7 +495,7 @@ async def test_a_validated_point_still_creates_the_entry(
     )
 
     assert result["type"] == "create_entry"
-    assert result["result"].unique_id == "nws:gps:40.0,-74.0"
+    assert result["result"].unique_id == "nws:gps:b948ecd8af2e072fcb0f087c"
 
 
 @pytest.mark.validate_scope

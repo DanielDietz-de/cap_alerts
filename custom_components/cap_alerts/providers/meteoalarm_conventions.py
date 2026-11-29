@@ -184,6 +184,7 @@ def _canonical_severity(alert: CAPAlert) -> str:
 
 
 def _severity_rank(alert: CAPAlert) -> int:
+    """Rank the canonical severity using the shared severity ladder."""
     return SEVERITY_RANK[_canonical_severity(alert)]
 
 
@@ -622,9 +623,11 @@ def episode_stages(dialect: EpisodeDialect) -> tuple[PipelineStage, ...]:
     """
 
     def explode(alerts: list[CAPAlert], ctx: StageContext) -> list[CAPAlert]:
+        """Expand records by region using the selected sender dialect."""
         return _explode_by_region(alerts, ctx, dialect)
 
     def merge(alerts: list[CAPAlert], ctx: StageContext) -> list[CAPAlert]:
+        """Merge the expanded records into sender-specific warning episodes."""
         return _merge_episodes(alerts, ctx, dialect)
 
     return (PipelineStage("explode", explode), PipelineStage("merge", merge))

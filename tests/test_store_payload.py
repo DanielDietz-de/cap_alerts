@@ -291,6 +291,57 @@ def test_absence_terminates_once_expires_has_passed(hass, alert_factory):
     assert payload["phase"] == "expired"
 
 
+@pytest.mark.parametrize("provider", ["bbk", "gdacs"])
+def test_incomplete_poll_retains_only_until_published_expiry(
+    hass, alert_factory, provider
+):
+    """An incomplete poll cannot cancel a live incident or prolong its expiry."""
+    from custom_components.cap_alerts.normalize import normalize_alerts
+
+    store = _store(hass, provider)
+    expires = "2099-01-01T00:00:00Z"
+    seed = normalize_alerts([alert_factory(id="a", provider=provider, expires=expires)])
+    store.process(seed)
+    hass.bus.async_fire.reset_mock()
+
+    retained = store.process([], incomplete=True)
+    assert [a.id for a in retained] == ["a"]
+    assert retained[0].stale is True
+    assert _fired(hass) == []
+
+    class _AtExpiry(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2099, 1, 1, tzinfo=timezone.utc)
+
+    with patch("custom_components.cap_alerts.store.datetime", _AtExpiry):
+        assert store.process([], incomplete=True) == []
+        assert store.process([], incomplete=True) == []
+    ((event_type, payload),) = _fired(hass)
+    assert event_type == "incident_removed"
+    assert payload["incident_id"] == "a"
+    assert payload["phase"] == "expired"
+
+
+def test_incomplete_poll_retains_undated_alert_until_authoritative_absence(
+    hass, alert_factory
+):
+    """A partial failure cannot withdraw a no-expiry incident; a full poll can."""
+    from custom_components.cap_alerts.normalize import normalize_alerts
+
+    store = _store(hass, "gdacs")
+    store.process(
+        normalize_alerts([alert_factory(id="a", provider="gdacs", expires="")])
+    )
+    hass.bus.async_fire.reset_mock()
+    assert store.process([], incomplete=True)[0].stale is True
+    assert _fired(hass) == []
+    assert store.process([]) == []
+    ((event_type, payload),) = _fired(hass)
+    assert event_type == "incident_removed"
+    assert payload["phase"] == "cancel"
+
+
 def test_absence_without_expiry_is_retained_not_terminated(hass, alert_factory):
     """A missing ``expires`` is not a declaration that absence ends the alert.
 

@@ -146,6 +146,7 @@ class AlertRestoreStore:
         self._exists = False
 
     def _remember(self, records: Records) -> None:
+        """Record the successfully saved lifecycle snapshot and its timestamp."""
         self._saved = records
         self._exists = True
         self._last_saved = dt_util.utcnow().isoformat()
@@ -154,4 +155,5 @@ class AlertRestoreStore:
 def _document(
     records: Records, scope_key: str | None, confirmed_at: str
 ) -> dict[str, Any]:
+    """Build the persisted scope and lifecycle snapshot document."""
     return {"scope_key": scope_key, "confirmed_at": confirmed_at, "alerts": records}

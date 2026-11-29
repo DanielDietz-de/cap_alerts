@@ -56,6 +56,7 @@ from .const import (
     BBK_CHANNELS,
     BBK_DASHBOARD_URL,
     BBK_MAPDATA_URL,
+    CONF_BBK_INCLUDE_DWD,
     CONF_COUNTRY,
     CONF_COUNTRY_ENTITY,
     CONF_EXCLUDE_MARINE,
@@ -64,8 +65,11 @@ from .const import (
     CONF_GPS_LOC,
     CONF_INCLUDE_TEST_MESSAGES,
     CONF_LANGUAGE,
+    CONF_LOCATION_NAME,
+    CONF_LOCATION_SOURCES,
     CONF_PROVIDER,
     CONF_PROVINCE,
+    CONF_REGION_LABELS,
     CONF_REGIONS,
     CONF_SOURCE_ID,
     CONF_TIMEOUT,
@@ -74,15 +78,19 @@ from .const import (
     DEFAULT_FEED_SOURCE,
     DEFAULT_TIMEOUT,
     DEFAULT_WMO_FEED_SOURCE,
+    DWD_CAP_URL,
+    DWD_WFS_URL,
     GDACS_RSS_24H_URL,
     GDACS_RSS_CURRENT_URL,
     GEOSPHERE_WARNINGS_URL,
+    LOCATION_PROVIDER,
     METEOALARM_COUNTRY_SLUGS,
     PLATFORM_VERSION,
     TWC_REGIONS,
     TWC_SLOT_URL,
 )
 from .conventions import CONVENTIONS, PipelineStage, SourceConventions, conventions_for
+from .location import location_snapshot
 from .model import CAPAlert
 from .normalize import count_by_onset
 from .providers.eccc import resolve_feed_urls
@@ -109,6 +117,12 @@ TO_REDACT = {
     CONF_PASSWORD,
     CONF_TOKEN,
     CONF_USERNAME,
+    CONF_ZONE_ID,
+    CONF_REGIONS,
+    CONF_REGION_LABELS,
+    CONF_GEOCODE_PREFIXES,
+    CONF_LOCATION_NAME,
+    CONF_LOCATION_SOURCES,
 }
 
 # The ``stream`` block for an entry with no push ingest, key for key what
@@ -146,6 +160,21 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: CAPAlertsConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
+    if entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
+        state, summary = location_snapshot(
+            hass, entry.data[CONF_LOCATION_SOURCES], datetime.now(timezone.utc)
+        )
+        return {
+            "entry": {"provider": LOCATION_PROVIDER},
+            "location_status": state,
+            "coverage": summary["coverage"],
+            "required_sources": summary["required_sources"],
+            "healthy_sources": summary["healthy_sources"],
+            "sources": [
+                {key: value for key, value in source.items() if key != "id"}
+                for source in summary["sources"]
+            ],
+        }
     coordinator = entry.runtime_data
     provider = entry.data.get(CONF_PROVIDER, "")
     options = entry.options
@@ -201,7 +230,11 @@ async def async_get_config_entry_diagnostics(
             "last_saved": coordinator.last_saved,
         },
         "update": {
-            "success": coordinator.last_update_success,
+            "success": coordinator.last_update_success
+            and not getattr(coordinator, "poll_issues", ()),
+            "issues": list(getattr(coordinator, "poll_issues", ())),
+            "last_attempt": _iso(getattr(coordinator, "last_poll_attempt", None)),
+            "last_partial": _iso(getattr(coordinator, "last_partial_poll", None)),
             "last_success": _iso(coordinator.last_update_success_time),
             "last_change": _iso(coordinator.last_change_time),
             "last_failure": _iso(coordinator.last_update_failure_time),
@@ -223,7 +256,7 @@ async def async_get_config_entry_diagnostics(
         },
         "filters": {
             "exclude_marine": options.get(CONF_EXCLUDE_MARINE, False),
-            "geocode_prefixes": list(options.get(CONF_GEOCODE_PREFIXES) or []),
+            "geocode_prefixes": REDACTED if options.get(CONF_GEOCODE_PREFIXES) else [],
             "include_test_messages": options.get(CONF_INCLUDE_TEST_MESSAGES, False),
             "language": {
                 "configured": options.get(CONF_LANGUAGE, "auto"),
@@ -311,12 +344,23 @@ def _endpoints(
     if provider == "bbk":
         ars = (config.get(CONF_ZONE_ID) or "").strip()
         if ars:
-            return [BBK_DASHBOARD_URL.format(ars=ars)]
+            return [BBK_DASHBOARD_URL.format(ars=REDACTED)]
         # GPS scopes union every channel index; the set is not configurable.
-        return [BBK_MAPDATA_URL.format(channel=c) for c in BBK_CHANNELS]
+        return [
+            BBK_MAPDATA_URL.format(channel=c)
+            for c in BBK_CHANNELS
+            if options.get(CONF_BBK_INCLUDE_DWD, True) or c != "dwd"
+        ]
     if provider == "au":
         feed = AU_FEEDS.get((config.get(CONF_PROVINCE) or "").strip().upper())
         return [feed[1]] if feed else []
+    if provider == "dwd":
+        product = (
+            "DISTRICT"
+            if str(config.get(CONF_ZONE_ID, "")).startswith("1")
+            else "COMMUNEUNION"
+        )
+        return [DWD_CAP_URL.format(product=product), DWD_WFS_URL]
     if provider == "twc":
         region = TWC_REGIONS.get((config.get(CONF_PROVINCE) or "").strip().upper())
         return [TWC_SLOT_URL.format(slot=slot) for slot in region[1]] if region else []
@@ -353,17 +397,28 @@ def _scrub_location(text: str | None, config: Mapping[str, Any]) -> str | None:
         CONF_LONGITUDE,
         CONF_TRACKER_ENTITY,
         CONF_COUNTRY_ENTITY,
+        CONF_ZONE_ID,
+        CONF_REGIONS,
+        CONF_GEOCODE_PREFIXES,
     ):
         if value := config.get(key):
             text = text.replace(str(value), REDACTED)
     text = _COORDINATE_PAIR.sub(REDACTED, text)
+    text = re.sub(
+        r"(?i)POINT(?:%28|\()[^)]*?(?:%29|\))", "POINT(" + REDACTED + ")", text
+    )
+    text = re.sub(
+        r"(?i)(?:token|password|api_key|access_token|authorization|signature|secret)=([^&\s]+)",
+        lambda m: m.group(0).split("=")[0] + "=" + REDACTED,
+        text,
+    )
     return _COORDINATE_PARAM.sub(lambda m: f"{m.group(1)}={REDACTED}", text)
 
 
 def _nws_endpoints(config: Mapping[str, Any]) -> list[str]:
     """NWS active-alerts and cancellation URLs, with any point scope redacted."""
     if config.get(CONF_ZONE_ID):
-        scope = f"zone={config[CONF_ZONE_ID]}"
+        scope = f"zone={REDACTED}"
     elif config.get(CONF_GPS_LOC):
         scope = f"point={REDACTED}"
     else:
@@ -423,7 +478,7 @@ def _alert_row(alert: CAPAlert, entity_id: str | None) -> dict[str, Any]:
     return _sparse(
         {
             "id": alert.id,
-            "entity_id": entity_id,
+            "entity_id": REDACTED if entity_id else None,
             "identifier": alert.identifier,
             "event": alert.event,
             "sender": alert.sender,
@@ -442,9 +497,7 @@ def _alert_row(alert: CAPAlert, entity_id: str | None) -> dict[str, Any]:
             "expires": alert.expires,
             "ends": alert.ends,
             "has_geometry": bool(alert.geometry_ref),
-            "geocodes": {
-                scheme: list(codes) for scheme, codes in alert.geocodes.items()
-            },
+            "geocodes": {scheme: REDACTED for scheme in alert.geocodes},
         }
     )
 

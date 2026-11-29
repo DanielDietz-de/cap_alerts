@@ -95,8 +95,11 @@ def async_describe_events(
     def describer(
         event_type: str,
     ) -> Callable[[LazyEventPartialState], dict[str, Any]]:
+        """Build a logbook formatter for the supplied lifecycle event type."""
+
         @callback
         def describe(event: LazyEventPartialState) -> dict[str, Any]:
+            """Translate the incident event payload into a Home Assistant activity entry."""
             data = event.data
             return {
                 LOGBOOK_ENTRY_NAME: describe_name(hass, data),

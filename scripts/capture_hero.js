@@ -22,6 +22,12 @@ const { chromium } = require(PLAYWRIGHT);
 
 const HA_URL = process.env.HA_URL || 'http://localhost:8123';
 const HA_TOKEN = process.env.HA_TOKEN;
+const HA_ORIGIN = new URL(HA_URL);
+if (HA_ORIGIN.username || HA_ORIGIN.password || HA_ORIGIN.search || HA_ORIGIN.hash ||
+    (HA_ORIGIN.pathname !== '/') || (HA_ORIGIN.protocol !== 'https:' &&
+      !(HA_ORIGIN.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(HA_ORIGIN.hostname)))) {
+  throw new Error('Use HTTPS or a loopback development instance');
+}
 
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -67,6 +73,7 @@ async function openPage(browser, theme, width, path) {
   const context = await browser.newContext({
     viewport: { width, height: 1400 }, deviceScaleFactor: 2, colorScheme: theme,
   });
+  await context.route("**/*", route => new URL(route.request().url()).origin === HA_ORIGIN.origin ? route.continue() : route.abort());
   const page = await context.newPage();
   // A registered service worker serves a cached frontend and ignores the theme pin.
   await page.addInitScript(() => {
@@ -75,6 +82,7 @@ async function openPage(browser, theme, width, path) {
     }
   });
   await page.addInitScript(({ url, token }) => {
+    if (location.origin !== new URL(url).origin || window !== window.top) return;
     localStorage.setItem('hassTokens', JSON.stringify({
       access_token: token, token_type: 'Bearer', expires_in: 1800,
       expires: Date.now() + 365 * 24 * 3600 * 1000, hassUrl: url, clientId: url + '/',
@@ -196,7 +204,7 @@ async function triggerSidebar(browser, theme) {
   if (!HA_TOKEN) throw new Error('HA_TOKEN unset');
   if (!DEVICE) throw new Error('--device <device_id> is required');
   mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+  const browser = await chromium.launch({ chromiumSandbox: true });
   try {
     for (const theme of THEMES) {
       console.log(`[${theme}]`);

@@ -67,6 +67,7 @@ from .cap import (
 from .cap_content_cache import CAPContentCache
 from .geometry import geometry_from_shapes, points_from_circles
 from .gps import alert_polygons, parse_gps, point_in_polygon
+from .quality import mark_incomplete
 from .revalidate import FeedStatusError, FeedValidators, fetch_feed_text
 from .wmo_conventions import CONVENTIONS as _CONVENTIONS
 
@@ -271,7 +272,12 @@ def _parse_feed_links(
     root = ET.fromstring(xml_text)
     if root.tag == f"{{{_ATOM_NS}}}feed":
         hrefs = (_atom_entry_href(e) for e in root.findall(f"{{{_ATOM_NS}}}entry"))
-        return [href for href in hrefs if href]
+        atom_links = list(hrefs)
+        if any(not link for link in atom_links):
+            mark_incomplete("feed_item_missing_link")
+        return [href for href in atom_links if href]
+    if root.tag != "rss" or root.find("channel") is None:
+        mark_incomplete("feed_invalid_envelope")
     items = list(root.iter("item"))
     # Optional area-code gate, applied before any CAP body is fetched. Returns
     # None whenever the guid cannot answer the question, in which case every
@@ -283,6 +289,7 @@ def _parse_feed_links(
             continue
         link = item.findtext("link")
         if not (link and link.strip()):
+            mark_incomplete("feed_item_missing_link")
             continue
         expires = _item_expires(item)
         if expires is not None and expires < cutoff:
@@ -449,6 +456,7 @@ class _IndexRead:
 
     @property
     def heavy(self) -> bool:
+        """Determine whether the index exceeds the heavy-feed caching threshold."""
         return self.size >= WMO_HEAVY_INDEX_BYTES
 
     def stands_in(self, now: datetime, limit: timedelta) -> bool:
@@ -714,6 +722,7 @@ class WMOProvider:
         # one). ``_authority_source`` is the id it was resolved for, so
         # "registry answered, no record" (``None``) is cached while "registry
         # unreachable" (nothing recorded) is retried next poll.
+        """Initialize authority discovery, index caching and mirror retry tracking."""
         self._authority_url: str | None = None
         self._authority_source: str | None = None
         # One warning per failure streak per feed, as ECCC does per host.
@@ -736,6 +745,7 @@ class WMOProvider:
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for WMO authority alerts."""
         return "wmo"
 
     @property
@@ -805,6 +815,7 @@ class WMOProvider:
                     err,
                 )
                 self._stand_in_warned = True
+            mark_incomplete("index_cached_after_failure")
             return list(last.links)
         links = _links_from_feed(text, geocode_prefixes)
         if feed == FEED_AUTHORITY:
@@ -828,6 +839,7 @@ class WMOProvider:
         *,
         user_agent: str | None = None,
     ) -> str | None:
+        """Resolve and cache the approved authority endpoint for a source identifier."""
         if self._authority_source == source_id:
             return self._authority_url
         payload = await _registry_payload(session, user_agent=user_agent)
@@ -848,6 +860,7 @@ class WMOProvider:
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for WMO authority alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(
@@ -960,7 +973,20 @@ class WMOProvider:
                     now=now,
                 )
             except ProviderError as err:
-                failures.append(f"{feed} feed ({url}): {err}")
+                if not (
+                    beside_another
+                    and isinstance(err, FeedStatusError)
+                    and err.status == 404
+                ):
+                    mark_incomplete("feed:" + feed)
+                detail = (
+                    f"HTTP {err.status}"
+                    if isinstance(err, FeedStatusError)
+                    else "failed to parse feed"
+                    if str(err).startswith("failed to parse feed")
+                    else type(err).__name__
+                )
+                failures.append(f"{feed} feed failed: {detail}")
                 if (
                     beside_another
                     and isinstance(err, FeedStatusError)
@@ -999,6 +1025,7 @@ class WMOProvider:
         semaphore = asyncio.Semaphore(5)
 
         async def _fetch_one(cap_url: str) -> str | None:
+            """Fetch a CAP document under the shared concurrency limit."""
             async with semaphore:
                 return await cache.get_or_fetch(session, cap_url, user_agent=user_agent)
 
@@ -1017,12 +1044,14 @@ class WMOProvider:
         seen_identifiers: set[str] = set()
         for cap_url, body in zip(cap_urls, bodies):
             if body is None:
+                mark_incomplete("document_missing")
                 # The cache already warned, once per URL; this line only ties
                 # the miss to the source for anyone reading at debug.
                 _LOGGER.debug("WMO %s: CAP fetch failed for %s", source_id, cap_url)
                 continue
             doc = await loop.run_in_executor(None, parse_cap_alert, body)
-            if doc is None:
+            if doc is None or not doc.identifier:
+                mark_incomplete("document_invalid")
                 continue
             if doc.identifier:
                 if doc.identifier in seen_identifiers:

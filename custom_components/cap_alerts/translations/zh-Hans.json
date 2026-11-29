@@ -7,7 +7,9 @@
           "nws": "美国国家气象局 (NWS)",
           "eccc": "加拿大环境部 (ECCC)",
           "meteoalarm": "MeteoAlarm (欧洲)",
-          "wmo": "世界气象组织 (WMO) 恶劣天气"
+          "wmo": "世界气象组织 (WMO) 恶劣天气",
+          "dwd": "DWD（德国气象局）",
+          "location_status": "Location status"
         }
       },
       "nws": {
@@ -181,7 +183,9 @@
           "reconfigure_nws": "美国国家气象局 (NWS)",
           "reconfigure_eccc": "加拿大环境部 (ECCC)",
           "reconfigure_meteoalarm": "MeteoAlarm (欧洲)",
-          "reconfigure_wmo": "世界气象组织 (WMO) 恶劣天气"
+          "reconfigure_wmo": "世界气象组织 (WMO) 恶劣天气",
+          "reconfigure_dwd": "DWD（德国气象局）",
+          "reconfigure_location_status": "Location status"
         }
       },
       "reconfigure_nws": {
@@ -366,6 +370,74 @@
         "data_description": {
           "geocode_prefixes": "以逗号分隔的区域代码前缀（例如 13,37）。将获取整个国家的警报，然后仅保留区域代码以其中之一开头的警报。代码具有层级结构，因此前缀越短覆盖范围越大（13 = 河北，1307 = 张家口）。适用于不发布逐条警报多边形、因而无法使用 GPS 过滤的数据源。代码长度可能不同，因此建议使用开头的数字而非粘贴完整代码。之后可在“配置”中修改。"
         }
+      },
+      "dwd": {
+        "title": "DWD 预警区域",
+        "menu_options": {
+          "dwd_gps_loc": "固定 GPS 坐标",
+          "dwd_cell": "预警区域编号",
+          "user": "返回数据源列表"
+        }
+      },
+      "dwd_gps_loc": {
+        "title": "DWD 固定 GPS 位置",
+        "data": {
+          "gps_loc": "GPS 坐标"
+        },
+        "data_description": {
+          "gps_loc": "德国境内的纬度、经度。默认使用 Home Assistant 的位置；固定坐标将发送给 DWD 官方服务以查找预警区域。"
+        }
+      },
+      "dwd_cell": {
+        "title": "DWD 预警区域",
+        "data": {
+          "zone_id": "预警区域编号"
+        },
+        "data_description": {
+          "zone_id": "九位 DWD 官方 WARNCELLID。"
+        }
+      },
+      "reconfigure_dwd": {
+        "title": "DWD 预警区域",
+        "menu_options": {
+          "reconfigure_dwd_gps_loc": "固定 GPS 坐标",
+          "reconfigure_dwd_cell": "预警区域编号",
+          "reconfigure": "返回数据源列表"
+        }
+      },
+      "reconfigure_dwd_gps_loc": {
+        "title": "DWD 固定 GPS 位置",
+        "data": {
+          "gps_loc": "GPS 坐标"
+        },
+        "data_description": {
+          "gps_loc": "德国境内的纬度、经度。默认使用 Home Assistant 的位置；固定坐标将发送给 DWD 官方服务以查找预警区域。"
+        }
+      },
+      "reconfigure_dwd_cell": {
+        "title": "DWD 预警区域",
+        "data": {
+          "zone_id": "预警区域编号"
+        },
+        "data_description": {
+          "zone_id": "九位 DWD 官方 WARNCELLID。"
+        }
+      },
+      "location_status": {
+        "title": "Location status",
+        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "data": {
+          "location_name": "Location name",
+          "location_sources": "Required source entries"
+        }
+      },
+      "reconfigure_location_status": {
+        "title": "Location status",
+        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "data": {
+          "location_name": "Location name",
+          "location_sources": "Required source entries"
+        }
       }
     },
     "error": {
@@ -377,7 +449,9 @@
       "cannot_connect": "无法连接到气象服务。",
       "cannot_fetch_regions": "无法加载该国的区域。请重试或选择其他过滤模式。",
       "no_regions_selected": "请至少选择一个区域。",
-      "invalid_geocode_prefix": "区域代码前缀无效。请输入以逗号分隔的代码列表，仅可包含字母、数字以及 : _ . - （每个最多 32 个字符）。"
+      "invalid_geocode_prefix": "区域代码前缀无效。请输入以逗号分隔的代码列表，仅可包含字母、数字以及 : _ . - （每个最多 32 个字符）。",
+      "dwd_unknown_location": "DWD 未找到此位置的预警区域。",
+      "invalid_location_sources": "Choose a name and at least one valid fixed source (maximum 12)."
     },
     "abort": {
       "reconfigure_successful": "配置更新成功。",
@@ -394,7 +468,8 @@
           "streaming": "实时流传输",
           "feed_source": "警报源",
           "exclude_marine": "排除海洋警报",
-          "geocode_prefixes": "区域代码（前缀匹配）"
+          "geocode_prefixes": "区域代码（前缀匹配）",
+          "bbk_include_dwd": "包含 DWD 转发气象预警"
         },
         "data_description": {
           "scan_interval": "检查新警报的频率（60–3600）。ECCC：仅在关闭实时流传输时适用。",
@@ -403,13 +478,17 @@
           "streaming": "通过 NAAD 实时馈送传输 ECCC 警报以获得近乎即时的更新（推荐）。关闭时，将按轮询间隔从 GeoRSS 馈送中轮询警报。仅适用于 ECCC。",
           "feed_source": "ECCC：要获取的 NAAD GeoRSS 主机。'auto' 会合并两个馈送，确保不会遗漏仅由其中一个馈送承载的警报（推荐）；Pelmorex 已宣布旧版主机将退役，仅在解决特定馈送问题时才固定使用单个主机。WMO：'auto' 读取气象部门自行发布的馈送，并在 SWIC 镜像仍可用时将其合并（推荐）；SWIC 已于 2026 年 10 月停止了几乎所有数据源的镜像。'mirror' 或 'authority' 只读取其中一个。仅适用于 ECCC 和 WMO。",
           "exclude_marine": "隐藏针对海洋/水域区域（划船、开阔水域）发布的警报。仅适用于 NWS 和 ECCC。",
-          "geocode_prefixes": "可选。以逗号分隔的区域代码前缀（例如 13,37）。在设置时所选位置过滤的基础上，仅保留区域代码以其中之一开头的警报。代码具有层级结构，因此前缀越短覆盖范围越大（13 = 河北，1307 = 张家口）。将与该数据源发布的所有代码方案进行匹配。同一方案内的代码长度可能不同，因此粘贴完整代码可能匹配不到任何内容——建议使用开头的数字。留空则停用。"
+          "geocode_prefixes": "可选。以逗号分隔的区域代码前缀（例如 13,37）。在设置时所选位置过滤的基础上，仅保留区域代码以其中之一开头的警报。代码具有层级结构，因此前缀越短覆盖范围越大（13 = 河北，1307 = 张家口）。将与该数据源发布的所有代码方案进行匹配。同一方案内的代码长度可能不同，因此粘贴完整代码可能匹配不到任何内容——建议使用开头的数字。留空则停用。",
+          "bbk_include_dwd": "仅在同一位置配置了直接 DWD 数据源时关闭，以免重复预警。民防和洪水预警仍然启用。"
         }
       }
     },
     "error": {
       "authority_feed_unavailable": "目前无法获取该数据源的任何馈送。SWIC 已停止几乎所有数据源的镜像，因此必须由气象部门自行发布的馈送提供数据。请稍后重试，或保留当前的馈送来源。",
       "invalid_geocode_prefix": "区域代码前缀无效。请使用以逗号分隔的代码列表，仅可包含字母、数字以及 : _ . - （每个最多 32 个字符）。"
+    },
+    "abort": {
+      "location_reconfigure_only": "Use Reconfigure to change required sources."
     }
   },
   "entity": {
@@ -429,6 +508,15 @@
       },
       "last_updated": {
         "name": "最后更新时间"
+      },
+      "source_health": {
+        "name": "Source health"
+      },
+      "last_successful_poll": {
+        "name": "Last successful poll"
+      },
+      "location_status": {
+        "name": "Location status"
       }
     }
   }

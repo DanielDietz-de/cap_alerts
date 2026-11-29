@@ -181,3 +181,30 @@ class StubSession:
         if isinstance(value, tuple):
             return _StubResponse(*value)
         return _StubResponse(200, str(value))
+
+
+@pytest.fixture(autouse=True)
+def isolated_http_test_client(request, monkeypatch):
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    from custom_components.cap_alerts.providers import transport
+
+    monkeypatch.setattr(transport, "_make_client", async_get_clientsession)
+    # Reserved fixture domains are never permitted in production.
+    for provider, hosts in list(transport.HOSTS.items()):
+        monkeypatch.setitem(
+            transport.HOSTS,
+            provider,
+            hosts
+            | frozenset(
+                {
+                    "cap.example",
+                    "swic.example",
+                    "example.com",
+                    "feed.example",
+                    "test.example",
+                    "example.invalid",
+                    "test",
+                }
+            ),
+        )

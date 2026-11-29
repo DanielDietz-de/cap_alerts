@@ -32,18 +32,21 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CoreState, Event, HomeAssistant, callback
-from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 
 from .const import (
+    CONF_COUNTRY_ENTITY,
+    CONF_GPS_LOC,
     CONF_PROVIDER,
     CONF_TIMEOUT,
+    CONF_TRACKER_ENTITY,
     DEFAULT_TIMEOUT,
     DOMAIN,
+    LOCATION_PROVIDER,
     PLATFORMS,
-    user_agent_for,
+    USER_AGENT,
 )
 from .coordinator import AlertsDataUpdateCoordinator
-from .flows.common import compute_scope_key
+from .flows.common import _compute_device_title, compute_scope_key
 from .geometry_store import GeometryStore
 from .issues import async_delete_issues, async_sync_issues
 from .providers import get_provider
@@ -72,31 +75,43 @@ def _async_ensure_scope_key(hass: HomeAssistant, entry: ConfigEntry) -> None:
     nothing here can safely merge. One warning names both so the user can
     delete the one they don't want.
     """
-    if entry.unique_id is not None:
-        return
     key = compute_scope_key(entry.data)
+    sensitive = [
+        str(entry.data[k])
+        for k in (CONF_GPS_LOC, CONF_TRACKER_ENTITY, CONF_COUNTRY_ENTITY)
+        if entry.data.get(k)
+    ]
+    legacy = any(value in (entry.unique_id or "") for value in sensitive)
+    title_leak = any(value in entry.title for value in sensitive)
+    if entry.unique_id is not None and not legacy and not title_leak:
+        return
     existing = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, key)
-    if existing is not None:
+    if existing is not None and existing.entry_id != entry.entry_id:
         _LOGGER.warning(
-            "%s duplicates %s: both watch %s. Delete one — until then neither "
-            "is protected from a third",
-            entry.title,
-            existing.title,
-            key,
+            "CAP Alerts duplicates an existing scope; remove the redundant entry"
         )
         return
-    hass.config_entries.async_update_entry(entry, unique_id=key)
+    if title_leak or (legacy and entry.title.startswith("CAP Alerts ")):
+        hass.config_entries.async_update_entry(
+            entry, unique_id=key, title=_compute_device_title(dict(entry.data))
+        )
+    else:
+        hass.config_entries.async_update_entry(entry, unique_id=key)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: CAPAlertsConfigEntry) -> bool:
     """Set up CAP Alerts from a config entry."""
     _async_ensure_scope_key(hass, entry)
+    if entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
+        await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+        entry.async_on_unload(entry.add_update_listener(_async_location_updated))
+        return True
     # Before the first refresh: once the legacy NAAD host retires, a feed
     # source pinned to it fails every first refresh, and the repair card is
     # the only thing that will say why, so it must not wait on a successful
     # setup (issue #163).
     async_sync_issues(hass, entry)
-    user_agent = user_agent_for(await async_get_instance_id(hass))
+    user_agent = USER_AGENT
 
     domain_data = hass.data.setdefault(DOMAIN, {})
     if "geometry_store" not in domain_data:
@@ -147,6 +162,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CAPAlertsConfigEntry) ->
     # ``async_listen``, not ``async_listen_once``: the stop event fires once
     # anyway, and unsubscribing a once-listener after it fired logs an error.
     async def _async_save_on_stop(_event: Event) -> None:
+        """Persist the reconciled lifecycle records before Home Assistant stops."""
         await coordinator.async_save_restore_state()
 
     entry.async_on_unload(
@@ -175,6 +191,7 @@ def _async_first_refresh_in_background(
 
         @callback
         def _start_stream_once_seeded() -> None:
+            """Start streaming once, after the first successful backfill has seeded the store."""
             nonlocal started
             if started or coordinator.data is None:
                 return
@@ -188,6 +205,7 @@ def _async_first_refresh_in_background(
         entry.async_on_unload(coordinator.async_add_listener(_start_stream_once_seeded))
 
     async def _first_refresh() -> None:
+        """Wait for configured scope entities before attempting the startup refresh."""
         await coordinator.async_wait_for_scope_entities()
         await coordinator.async_refresh()
 
@@ -198,7 +216,10 @@ def _async_first_refresh_in_background(
 
 async def async_unload_entry(hass: HomeAssistant, entry: CAPAlertsConfigEntry) -> bool:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    platforms = (
+        ["sensor"] if entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER else PLATFORMS
+    )
+    return await hass.config_entries.async_unload_platforms(entry, platforms)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -243,3 +264,8 @@ async def _async_entry_updated(
     coordinator.update_interval = coordinator.resolve_update_interval(entry)
     coordinator.update_timeout(entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT))
     await coordinator.async_request_refresh()
+
+
+async def _async_location_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reload the location sensor after its required source membership changes."""
+    hass.config_entries.async_schedule_reload(entry.entry_id)

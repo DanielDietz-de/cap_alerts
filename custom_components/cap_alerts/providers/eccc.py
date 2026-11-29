@@ -50,6 +50,7 @@ from .geometry import (
     points_from_circles,
 )
 from .gps import parse_gps, point_in_polygon
+from .quality import mark_incomplete
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -233,6 +234,7 @@ _REPOSITORY_FOLD_RE = re.compile(r"[:+\-]")
 
 
 def _fold_repository_token(value: str) -> str:
+    """Normalize a CAP identifier component for the repository filename."""
     return _REPOSITORY_FOLD_RE.sub("_", value)
 
 
@@ -678,6 +680,7 @@ _TRAILING_SEPARATORS = re.compile(r"[\s\-–—:,;·]+$")
 
 
 def _strip_trailing_separators(text: str) -> str:
+    """Remove trailing separators from an authority text value."""
     return _TRAILING_SEPARATORS.sub("", text)
 
 
@@ -1282,14 +1285,17 @@ class ECCCProvider:
         # Warn-once-per-streak state, keyed by feed source id: True while a host
         # is in a failure streak so the union logs one warning per streak, reset
         # on that host's next success.
+        """Initialize NAAD host failure tracking and shared feed read state."""
         self._feed_warned: dict[str, bool] = {}
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for Canadian NAAD alerts."""
         return "eccc"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for Canadian NAAD alerts."""
         return _CONVENTIONS
 
     def streaming_enabled(self, options: Mapping[str, Any]) -> bool:
@@ -1392,6 +1398,7 @@ class ECCCProvider:
         # alert beats a duplicate that never ends.
         for atom_metadata, _web_url, doc in results:
             if doc is None:
+                mark_incomplete("document_missing")
                 _LOGGER.warning(
                     "ECCC: CAP fetch failed for atom id %s; skipped this poll",
                     atom_metadata["atom_id"],
@@ -1423,6 +1430,8 @@ class ECCCProvider:
             cap_content_cache=cap_content_cache,
             user_agent=user_agent,
         )
+        if any(doc is None for _, _, doc in results):
+            mark_incomplete("document_missing")
         return [doc for _, _, doc in results if doc is not None]
 
     async def async_fetch_docs_by_reference(
@@ -1456,6 +1465,7 @@ class ECCCProvider:
         async def _fetch_one(
             _sender: str, identifier: str, sent: str
         ) -> tuple[str, CAPDoc | None]:
+            """Try repository URLs for a referenced CAP revision under the concurrency limit."""
             async with semaphore:
                 for url in repository_url_candidates(sent, identifier):
                     body = await cache.get_or_fetch(session, url, user_agent=user_agent)
@@ -1528,6 +1538,7 @@ class ECCCProvider:
         semaphore = asyncio.Semaphore(5)
 
         async def _fetch_one(cap_url: str) -> str | None:
+            """Retrieve a referenced CAP body from the cache or public feed."""
             if not cap_url:
                 return None
             async with semaphore:
@@ -1579,7 +1590,11 @@ class ECCCProvider:
             try:
                 parsed = await self._fetch_one_feed(session, source_id, url)
             except Exception as err:  # noqa: BLE001 — one host down must not sink the union
-                failures.append(f"{source_id} ({url}): {err}")
+                mark_incomplete("feed:" + source_id)
+                detail = (
+                    str(err) if isinstance(err, ProviderError) else type(err).__name__
+                )
+                failures.append(f"{source_id}: {detail}")
                 # A pinned single host needs no warning here: its failure is the
                 # whole fetch failing, which the ProviderError below reports.
                 if len(sources) > 1 and not self._feed_warned.get(source_id):

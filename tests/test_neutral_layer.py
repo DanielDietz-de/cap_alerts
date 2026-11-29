@@ -54,7 +54,14 @@ _PROVIDER_PREFIX = re.compile(
 
 # The provider package itself (protocols, the factory, the exception) and the
 # shared body cache are neutral infrastructure that happens to live there.
-_ALLOWED_PROVIDER_IMPORTS = frozenset({".providers", ".providers.cap_content_cache"})
+_ALLOWED_PROVIDER_IMPORTS = frozenset(
+    {
+        ".providers",
+        ".providers.cap_content_cache",
+        ".providers.quality",
+        ".providers.transport",
+    }
+)
 
 
 def _module(name: str) -> ast.Module:

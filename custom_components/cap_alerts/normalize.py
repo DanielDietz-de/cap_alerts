@@ -79,12 +79,44 @@ def _geometry_ref(alert: CAPAlert, entry_id: str) -> str:
     return f"{scope}{alert.provider}:{alert.id}"
 
 
+def _safe_link(value: str) -> str:
+    """Publish HTTPS links only, without credentials or IP-literal hosts."""
+    import ipaddress
+    from urllib.parse import urlsplit
+
+    try:
+        if not value or any(ord(char) < 32 or ord(char) == 127 for char in value):
+            return ""
+        url = urlsplit(value)
+        if (
+            url.scheme != "https"
+            or not url.hostname
+            or url.username is not None
+            or url.password is not None
+            or url.port not in (None, 443)
+        ):
+            return ""
+        if url.hostname == "localhost" or url.hostname.endswith(
+            (".local", ".internal", ".localhost")
+        ):
+            return ""
+        try:
+            ipaddress.ip_address(url.hostname)
+        except ValueError:
+            return value
+        return ""
+    except ValueError:
+        return ""
+
+
 def _normalize(alert: CAPAlert, now: datetime, entry_id: str = "") -> CAPAlert:
     """Normalize a single alert. Returns a new frozen instance."""
     conventions = conventions_for(alert.provider, alert.sender)
     return replace(
         alert,
         event=_truncate_state(alert.event),
+        web=_safe_link(alert.web),
+        url=_safe_link(alert.url),
         severity_normalized=_normalize_severity(alert, conventions),
         phase=_compute_phase(
             alert.expires,

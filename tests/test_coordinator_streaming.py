@@ -172,7 +172,7 @@ async def _setup(hass, **options) -> MockConfigEntry:
         domain=DOMAIN,
         title="ECCC: Ontario",
         data={"provider": "eccc", "province": "ON"},
-        options=options or None,
+        options={"feed_source": "alertready", **options},
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -432,6 +432,7 @@ async def test_heartbeats_do_not_end_a_restored_alert_the_seed_missed(
         domain=DOMAIN,
         title="ECCC: Ontario",
         data={"provider": "eccc", "province": "ON"},
+        options={"feed_source": "alertready"},
     )
     entry.add_to_hass(hass)
     ent_reg = er.async_get(hass)
@@ -877,7 +878,9 @@ async def test_disabling_streaming_removes_a_stale_connectivity_entity(
     entry = await _setup(hass)
     assert _stream_id(hass, entry) is not None
 
-    hass.config_entries.async_update_entry(entry, options={"streaming": False})
+    hass.config_entries.async_update_entry(
+        entry, options={"streaming": False, "feed_source": "alertready"}
+    )
     await hass.async_block_till_done()
 
     assert _stream_id(hass, entry) is None

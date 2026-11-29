@@ -1,0 +1,4 @@
+# Reference Core for the fork's calendar release train (independent of the
+# pytest-homeassistant-custom-component pin in requirements_test.txt).
+homeassistant==2026.11.3
+defusedxml==0.7.1

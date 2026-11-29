@@ -325,10 +325,12 @@ class AUProvider:
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for Australian state emergency alerts."""
         return "au"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for Australian state emergency alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(

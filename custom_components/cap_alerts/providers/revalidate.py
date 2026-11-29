@@ -32,6 +32,7 @@ class FeedStatusError(ProviderError):
     """
 
     def __init__(self, status: int, message: str | None = None) -> None:
+        """Retain the HTTP status when a feed cannot be read."""
         super().__init__(message or f"HTTP {status}")
         self.status = status
 
@@ -48,9 +49,11 @@ class FeedValidators:
     """The validators and bodies of the last successful read, per feed URL."""
 
     def __init__(self) -> None:
+        """Initialize per-URL conditional request validators."""
         self._last: dict[str, _LastRead] = {}
 
     def __len__(self) -> int:
+        """Return the number of tracked feed validators."""
         return len(self._last)
 
     def request_headers(self, url: str) -> dict[str, str]:

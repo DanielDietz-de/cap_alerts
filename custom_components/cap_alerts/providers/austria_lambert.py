@@ -35,6 +35,7 @@ _WGS84_INV_F = 298.257223563
 
 
 def _eccentricity(inv_f: float) -> float:
+    """Calculate ellipsoid eccentricity from inverse flattening."""
     f = 1 / inv_f
     return math.sqrt(2 * f - f * f)
 
@@ -43,10 +44,12 @@ _E = _eccentricity(_BESSEL_INV_F)
 
 
 def _m(phi: float) -> float:
+    """Evaluate the ellipsoid scale term for the conformal projection."""
     return math.cos(phi) / math.sqrt(1 - (_E * math.sin(phi)) ** 2)
 
 
 def _t(phi: float) -> float:
+    """Evaluate the Lambert conformal latitude transform."""
     s = _E * math.sin(phi)
     return float(math.tan(math.pi / 4 - phi / 2) / ((1 - s) / (1 + s)) ** (_E / 2))
 
@@ -77,6 +80,7 @@ def _lcc_inverse(x: float, y: float) -> tuple[float, float]:
 
 
 def _to_ecef(lon: float, lat: float, a: float, e2: float) -> tuple[float, ...]:
+    """Convert geodetic coordinates to ellipsoid-centered Cartesian coordinates."""
     nu = a / math.sqrt(1 - e2 * math.sin(lat) ** 2)
     return (
         nu * math.cos(lat) * math.cos(lon),
@@ -88,6 +92,7 @@ def _to_ecef(lon: float, lat: float, a: float, e2: float) -> tuple[float, ...]:
 def _from_ecef(
     x: float, y: float, z: float, a: float, e2: float
 ) -> tuple[float, float]:
+    """Recover longitude and latitude from ellipsoid-centered Cartesian coordinates."""
     p = math.hypot(x, y)
     lat = math.atan2(z, p * (1 - e2))
     for _ in range(10):

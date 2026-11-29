@@ -11,8 +11,7 @@ Usage:
     scripts/dev_relocate.py 46.0569 14.5058     # Ljubljana -> Slovenia (dev default)
     scripts/dev_relocate.py 51.5074 -0.1278     # London  -> UK official-name alias path
 
-Auth: uses $HA_TOKEN if set; otherwise mints a 30-minute access token from
-the long-lived refresh token stored in the dev container (requires sudo).
+Auth: requires a dedicated, revocable test credential in $HA_TOKEN. Never reads auth storage.
 
 Stdlib only — run with system python3, no venv needed.
 """
@@ -22,36 +21,38 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
 import sys
 import time
 import urllib.request
-
-MINT_SNIPPET = """
-import json, jwt
-from datetime import datetime, timedelta, timezone
-auth = json.load(open("/config/.storage/auth"))
-tok = next(t for t in auth["data"]["refresh_tokens"]
-           if t.get("token_type") == "long_lived_access_token")
-now = datetime.now(timezone.utc)
-print(jwt.encode({"iss": tok["id"], "iat": now, "exp": now + timedelta(minutes=30)},
-                 tok["jwt_key"], algorithm="HS256"))
-"""
+from urllib.parse import urlsplit
 
 
-def mint_token(container: str) -> str:
-    out = subprocess.run(
-        ["sudo", "docker", "exec", container, "python3", "-c", MINT_SNIPPET],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return out.stdout.strip()
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
 class HAClient:
     def __init__(self, url: str, token: str) -> None:
+        parsed = urlsplit(url)
+        if (
+            parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+            or parsed.path not in ("", "/")
+            or not parsed.hostname
+        ):
+            raise ValueError("Invalid Home Assistant base URL")
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http"
+            and parsed.hostname in ("localhost", "127.0.0.1", "::1")
+        ):
+            raise ValueError("HTTPS required except for loopback development")
         self._url = url.rstrip("/")
+        self._opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), NoRedirect()
+        )
         self._token = token
 
     def _request(self, method: str, path: str, body: dict | None = None):
@@ -64,7 +65,7 @@ class HAClient:
                 "Content-Type": "application/json",
             },
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with self._opener.open(req, timeout=30) as resp:
             return json.load(resp)
 
     def state(self, entity_id: str) -> dict | None:
@@ -96,7 +97,6 @@ def main() -> int:
     parser.add_argument("latitude", type=float)
     parser.add_argument("longitude", type=float)
     parser.add_argument("--url", default="http://localhost:8123")
-    parser.add_argument("--container", default="weather-alerts-card-ha")
     parser.add_argument("--tracker", default="device_tracker.test_phone")
     parser.add_argument("--country-entity", default="sensor.geolocator_country")
     parser.add_argument(
@@ -114,9 +114,24 @@ def main() -> int:
         default=15,
         help="seconds to wait after forcing the cap_alerts poll",
     )
+    parser.add_argument(
+        "--confirm-dev",
+        action="store_true",
+        help="Confirm this is a disposable development HA instance",
+    )
     args = parser.parse_args()
+    if not args.confirm_dev or urlsplit(args.url).hostname not in (
+        "localhost",
+        "127.0.0.1",
+        "::1",
+    ):
+        parser.error(
+            "Relocation is restricted to explicit loopback development instances"
+        )
 
-    token = os.environ.get("HA_TOKEN") or mint_token(args.container)
+    token = os.environ.get("HA_TOKEN")
+    if not token:
+        parser.error("Set HA_TOKEN to a dedicated test credential")
     ha = HAClient(args.url, token)
 
     before = ha.state(args.country_entity)

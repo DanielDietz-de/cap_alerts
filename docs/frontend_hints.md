@@ -1,5 +1,9 @@
 # Frontend Hints
 
+For the versioned scoped read-only warning summary, see
+[summary contract](summary-contract.md). For the native location aggregate, see
+[location status](location-status.md). Both reuse the same provider snapshot.
+
 Copy-paste references for cards and automations consuming `cap_alerts`.
 
 This page is the consumer contract: what an alert entity looks like, how to

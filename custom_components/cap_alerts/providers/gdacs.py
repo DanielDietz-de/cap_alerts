@@ -79,6 +79,7 @@ from .cap_content_cache import CAPContentCache
 from .gdacs_conventions import CONVENTIONS as _CONVENTIONS
 from .geometry import geometry_from_shapes
 from .gps import alert_polygons, parse_gps, point_in_polygon
+from .quality import mark_incomplete
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -511,6 +512,7 @@ class GDACSProvider:
     """
 
     def __init__(self) -> None:
+        """Initialize per-episode shape caching and index failure tracking."""
         self._last_shapes: dict[tuple[str, str], _Shapes] = {}
         # Per index URL: whether its current failure streak has been logged,
         # so a dead index costs one warning rather than one per poll.
@@ -518,10 +520,12 @@ class GDACSProvider:
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for global disaster alerts."""
         return "gdacs"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for global disaster alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(
@@ -596,6 +600,8 @@ class GDACSProvider:
         if not batches:
             detail = "; ".join(f"{u}: {why}" for u, why in failures.items())
             raise ProviderError(f"GDACS: no index available ({detail})")
+        if failures:
+            mark_incomplete("index_partial")
         for url, why in failures.items():
             if not self._index_warned.get(url):
                 _LOGGER.warning(
@@ -635,13 +641,19 @@ class GDACSProvider:
                             timeout=_GEOMETRY_FETCH_TIMEOUT,
                         )
             except TimeoutError:
+                if config.get(CONF_GPS_LOC):
+                    mark_incomplete("geometry_timeout")
                 unfinished.append(url)
                 return [], []
             if body is None:
+                if config.get(CONF_GPS_LOC):
+                    mark_incomplete("geometry_missing")
                 _LOGGER.warning("GDACS: geometry fetch failed for %s", url)
                 return [], []
             shapes = _shapes_from_geojson(body)
             if not shapes[0] and not shapes[1]:
+                if config.get(CONF_GPS_LOC):
+                    mark_incomplete("geometry_missing")
                 # HTTP 200 with an HTML body is how GDACS says "no such file",
                 # so this is a normal miss for a hazard type that publishes no
                 # geometry rather than a fault. The alert still ships, geocode-
@@ -650,6 +662,7 @@ class GDACSProvider:
             return shapes
 
         async def _geometry_for(item: _IndexItem) -> _Shapes:
+            """Retrieve episode geometry and retain the prior shape on a failed refresh."""
             url = _geojson_url(item)
             if not url:
                 return [], []

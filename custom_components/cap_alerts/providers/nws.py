@@ -23,6 +23,7 @@ from .cap_content_cache import CAPContentCache
 from .nws_conventions import CONVENTIONS as _CONVENTIONS
 from .nws_conventions import NWS_MARINE_UGC_PREFIXES as _NWS_MARINE_UGC_PREFIXES
 from .nws_conventions import _parse_vtec
+from .quality import mark_incomplete
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -231,14 +232,17 @@ class NWSProvider:
         # once its expiry passes mirrors the store, which has terminated the
         # alert by then: emitting a late cancellation past that point would
         # fire a second, unpaired ``incident_removed``.
+        """Initialize tracked NWS revisions and local zone resolution state."""
         self._tracked: dict[str, str] = {}
 
     @property
     def name(self) -> str:
+        """Return the stable provider ID used for US weather alerts."""
         return "nws"
 
     @property
     def conventions(self) -> Mapping[str, SourceConventions]:
+        """Return the registered normalization conventions for US weather alerts."""
         return _CONVENTIONS
 
     async def async_validate_config(
@@ -337,6 +341,8 @@ class NWSProvider:
             pagination = data.get("pagination", {})
             url = pagination.get("next")
             follows += 1
+        if url:
+            mark_incomplete("pagination_limit")
 
         # Test and Exercise products go before the re-issue merge and the
         # store's reference matching, so a drill cannot fold into, end, or
@@ -431,8 +437,9 @@ class NWSProvider:
         url = f"{NWS_ALL_BASE}?message_type=cancel&{scope}&start={since}"
         try:
             data = await self._fetch_page(session, url, user_agent=user_agent)
-        except (ProviderError, aiohttp.ClientError, TimeoutError) as err:
-            _LOGGER.debug("nws: cancellation lookup failed, retaining alerts: %s", err)
+        except (ProviderError, aiohttp.ClientError, TimeoutError):
+            mark_incomplete("cancellation_lookup_failed")
+            _LOGGER.debug("nws: cancellation lookup failed, retaining alerts")
             return []
 
         out: list[CAPAlert] = []
@@ -498,4 +505,6 @@ class NWSProvider:
             detail = data.get("detail", "")
             raise ProviderError(f"NWS API returned {problem_type}: {detail}")
 
+        if not isinstance(data.get("features"), list):
+            mark_incomplete("feed_invalid_features")
         return data

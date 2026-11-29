@@ -44,6 +44,8 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from public_http import public_urlopen
+
 FEED_URL = "https://feeds.meteoalarm.org/api/v1/warnings/feeds-france"
 MF_SENDER = "vigilance@meteo.fr"
 PARIS = ZoneInfo("Europe/Paris")
@@ -59,7 +61,7 @@ OVERLAP_HOURS = range(16, 24)
 
 def fetch(url: str = FEED_URL) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "cap-alerts-probe/1.0"})
-    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT_S) as resp:
+    with public_urlopen(req, timeout=FETCH_TIMEOUT_S) as resp:
         return resp.read()
 
 

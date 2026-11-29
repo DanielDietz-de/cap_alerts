@@ -55,6 +55,7 @@ A source is safe with either a stable identifier or a supersession protocol we h
 | MeteoAlarm, most senders | `sha256(identifier)` | identifier collisions are distinct concurrent warnings | |
 | MeteoFrance | content key (`meteofrance_identity`) | nothing on the wire | #37 |
 | GDACS | `sha256(eventtype + eventid)` (`_compute_gdacs_id`) | the published id churns per episode but carries a stable event id | #124 |
+| Direct DWD | CAP identifier + references, with full status snapshot withdrawal | current revisions and removal are authoritative on successful snapshots only | Fork 2026.11.1 |
 | BBK / NINA | `sha256(identifier)`, one per revision (`compute_bbk_id`) | every revision names its predecessor in `<references>` | #212 |
 | AU: NSW, TAS | `sha256(state + incidents + eventCode)` (`compute_au_id`) | `<incidents>` is stable per fire while `identifier` re-mints per update; TAS publishes more than one product per incident, hence the event code | #213, #221 |
 | AU: QLD warnings | `sha256(state + areaDesc + eventCode)` (`compute_au_id`) | `WARN-n` re-mints on most updates and names no predecessor (36 re-mints across 74 ids in 46 h, 2026-09-20 to 09-22); concurrent warnings on one fire differ by street set, so the area is the key | #233 |
@@ -86,7 +87,7 @@ The integration suggests
 cap_alert_<slug(event)>_<8-hex>
 ```
 
-where `<8-hex>` is `sha1(unique_id)[:8]`. The hash disambiguates alerts that share an event name (e.g. two concurrent "Severe Thunderstorm Warning" entries from different offices) without relying on Home Assistant's `_2`/`_3` numeric-suffix fallback, which can outlive its source and break history when the originally-suffixed entity is removed.
+where `<8-hex>` is `sha256(unique_id)[:8]`. The hash disambiguates alerts that share an event name (e.g. two concurrent "Severe Thunderstorm Warning" entries from different offices) without relying on Home Assistant's `_2`/`_3` numeric-suffix fallback, which can outlive its source and break history when the originally-suffixed entity is removed.
 
 What actually lands in the registry carries the device name in front:
 

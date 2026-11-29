@@ -43,11 +43,11 @@ DOMAIN = "cap_alerts"
         ({CONF_PROVIDER: "nws", CONF_ZONE_ID: "OHZ049"}, "nws:zone:OHZ049"),
         (
             {CONF_PROVIDER: "nws", CONF_GPS_LOC: "39.7392,-104.9903"},
-            "nws:gps:39.7392,-104.9903",
+            "nws:gps:bdc9404465fbbec46355092f",
         ),
         (
             {CONF_PROVIDER: "nws", CONF_TRACKER_ENTITY: "device_tracker.phone"},
-            "nws:tracker:device_tracker.phone",
+            "nws:tracker:1a6e0302cb8469fea7a50362",
         ),
         ({CONF_PROVIDER: "eccc", CONF_PROVINCE: "AB"}, "eccc:province:AB"),
         (
@@ -112,7 +112,7 @@ def test_mobile_mode_keys_on_the_country_source_and_the_tracker():
         }
     )
     assert key == (
-        "meteoalarm:country_source:sensor.phone_country:tracker:device_tracker.phone"
+        "meteoalarm:country_source:f0a44d4260d658219ee428c9:tracker:1a6e0302cb8469fea7a50362"
     )
 
 

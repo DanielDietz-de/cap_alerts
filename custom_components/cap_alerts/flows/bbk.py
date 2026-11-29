@@ -14,6 +14,7 @@ from homeassistant.helpers.selector import (
 
 from ..const import (
     BBK_LANGUAGES,
+    CONF_BBK_INCLUDE_DWD,
     CONF_GPS_LOC,
     CONF_LANGUAGE,
     CONF_PROVIDER,
@@ -80,12 +81,15 @@ def _bbk_language_selector() -> SelectSelector:
 
 
 def options_schema(entry: ConfigEntry) -> OptionsSchema:
-    """BBK-specific option fields: which ``info[]`` language to read."""
+    """BBK language and optional DWD relay (for direct DWD coexistence)."""
     return {
         vol.Optional(
             CONF_LANGUAGE,
             default=entry.options.get(CONF_LANGUAGE, "auto"),
         ): _bbk_language_selector(),
+        vol.Optional(
+            CONF_BBK_INCLUDE_DWD, default=entry.options.get(CONF_BBK_INCLUDE_DWD, True)
+        ): bool,
     }
 
 
@@ -99,9 +103,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     ) -> ConfigFlowResult:
         """BBK location scope menu.
 
-        Scope only. There is deliberately no channel or severity option (see
-        the issue #66 discussion): the civil-protection channels are the
-        reason the provider exists and the DWD relay comes with them.
+        Scope only; the optional DWD relay is selected in Options.
         """
         return self.async_show_menu(
             step_id="bbk",
@@ -112,6 +114,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_bbk_region(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the validated district code."""
         errors: dict[str, str] = {}
         if user_input is not None:
             ars, err = _validate_ars(user_input[CONF_ZONE_ID])
@@ -132,6 +135,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_bbk_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the fixed German GPS location."""
         errors: dict[str, str] = {}
         if user_input is not None:
             gps, err = _validate_gps(user_input[CONF_GPS_LOC])
@@ -149,6 +153,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_bbk_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and create the entry using the selected moving GPS entity."""
         if user_input is not None:
             data = {
                 CONF_PROVIDER: "bbk",
@@ -165,6 +170,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_bbk(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer supported German civil-protection scope modes for reconfiguration."""
         return self.async_show_menu(
             step_id="reconfigure_bbk",
             menu_options=[
@@ -178,6 +184,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_bbk_region(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the validated district code."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -199,6 +206,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_bbk_gps_loc(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the fixed German GPS location."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
@@ -219,6 +227,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
     async def async_step_reconfigure_bbk_gps_tracker(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate and update the existing entry using the selected moving GPS entity."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
             new_data = {

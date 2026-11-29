@@ -35,9 +35,22 @@ from .const import (
     DEFAULT_TIMEOUT,
     DOMAIN,
     GDACS_EVENT_TYPES,
+    LOCATION_PROVIDER,
 )
 from .conventions import row_for
-from .flows import au, bbk, eccc, gdacs, geosphere, meteoalarm, nws, twc, wmo
+from .flows import (
+    au,
+    bbk,
+    dwd,
+    eccc,
+    gdacs,
+    geosphere,
+    location,
+    meteoalarm,
+    nws,
+    twc,
+    wmo,
+)
 from .flows.common import OptionsSchema, _validate_geocode_prefixes
 from .providers import get_provider
 from .schema import vol
@@ -81,6 +94,8 @@ class CAPAlertsFlowHandler(
     au.AUFlowMixin,
     geosphere.GeoSphereFlowMixin,
     twc.TWCFlowMixin,
+    dwd.DWDFlowMixin,
+    location.LocationFlowMixin,
     ConfigFlow,
     domain=DOMAIN,
 ):
@@ -91,6 +106,9 @@ class CAPAlertsFlowHandler(
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Select the behavior options flow for the configured entry type."""
+        if config_entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
+            return LocationOptionsFlow()
         return CAPAlertsOptionsFlowHandler()
 
     # ── Initial setup ──
@@ -111,6 +129,8 @@ class CAPAlertsFlowHandler(
                 "au",
                 "geosphere",
                 "twc",
+                "dwd",
+                "location_status",
             ],
         )
 
@@ -120,6 +140,8 @@ class CAPAlertsFlowHandler(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Allow full reconfiguration including provider change."""
+        if self._get_reconfigure_entry().data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
+            return await self.async_step_reconfigure_location_status()
         return self.async_show_menu(
             step_id="reconfigure",
             menu_options=[
@@ -132,6 +154,7 @@ class CAPAlertsFlowHandler(
                 "reconfigure_au",
                 "reconfigure_geosphere",
                 "reconfigure_twc",
+                "reconfigure_dwd",
             ],
         )
 
@@ -142,6 +165,7 @@ class CAPAlertsOptionsFlowHandler(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Validate provider options and preserve the scope of the existing entry."""
         errors: dict[str, str] = {}
         provider = self.config_entry.data.get(CONF_PROVIDER)
         if user_input is not None:
@@ -239,3 +263,12 @@ class CAPAlertsOptionsFlowHandler(OptionsFlow):
             data_schema=vol.Schema(schema),
             errors=errors,
         )
+
+
+class LocationOptionsFlow(OptionsFlow):
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        # Membership is scope, not a behaviour option; use Reconfigure.
+        """Direct membership changes to the location reconfiguration flow."""
+        return self.async_abort(reason="location_reconfigure_only")

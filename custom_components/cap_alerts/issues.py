@@ -86,6 +86,7 @@ def async_delete_issues(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 @callback
 def _sync(hass: HomeAssistant, entry: ConfigEntry, stem: str, owed: bool) -> None:
+    """Create or remove the repair issue according to the current entry options."""
     if not owed:
         ir.async_delete_issue(hass, DOMAIN, issue_id(stem, entry))
         return

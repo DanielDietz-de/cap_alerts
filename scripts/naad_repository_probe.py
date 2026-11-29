@@ -26,8 +26,10 @@ import re
 import ssl
 import sys
 import urllib.request
-import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+
+from defusedxml import ElementTree as ET
+from public_http import public_stream, public_urlopen
 
 STREAM_HOST = "streaming.alertready.ca"
 STREAM_PORT = 8443
@@ -64,7 +66,7 @@ def repo_url(sent: str, identifier: str) -> str:
 def get(url: str, timeout: int = 15) -> tuple[int, int, str]:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with public_urlopen(req, timeout=timeout) as resp:
             body = resp.read()
             return resp.status, len(body), body.decode("utf-8", "replace")
     except urllib.error.HTTPError as err:
@@ -129,7 +131,7 @@ def check_index(samples: int) -> None:
 async def watch_stream(duration: int) -> None:
     print(f"== stream: {STREAM_HOST}:{STREAM_PORT} for {duration}s")
     ctx = await asyncio.to_thread(ssl.create_default_context)
-    reader, writer = await asyncio.open_connection(STREAM_HOST, STREAM_PORT, ssl=ctx)
+    reader, writer = await public_stream(STREAM_HOST, STREAM_PORT, ctx)
     decoder = codecs.getincrementaldecoder("utf-8")("replace")
     buffer = ""
     loop = asyncio.get_running_loop()

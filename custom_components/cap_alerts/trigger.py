@@ -115,6 +115,7 @@ def _rank(severity: Any) -> int:
 
 
 def _at_or_above(data: Mapping[str, Any], threshold: int) -> bool:
+    """Compare an incident severity against the configured trigger threshold."""
     return _rank(data.get("severity")) >= threshold
 
 
@@ -177,6 +178,7 @@ class _AlertTracker(TargetEntityChangeTracker):
         target_selection: TargetSelection,
         run_action: TriggerActionRunner,
     ) -> None:
+        """Initialize entity selection and the set of tracked incident IDs."""
         super().__init__(hass, target_selection, _alert_entities)
         self._run_action = run_action
         self._tracked: set[str] = set()
@@ -204,6 +206,7 @@ class _IncidentEventListener(_AlertTracker):
         threshold: int,
         run_action: TriggerActionRunner,
     ) -> None:
+        """Bind the incident event type, severity filter and automation callback."""
         super().__init__(hass, target_selection, run_action)
         self._event_type = event_type
         self._threshold = threshold
@@ -212,16 +215,19 @@ class _IncidentEventListener(_AlertTracker):
 
     @callback
     def _subscribe(self) -> None:
+        """Subscribe the listener to the selected incident event type."""
         self._bus_unsub = self._hass.bus.async_listen(
             self._event_type, self._handle_event
         )
 
     @callback
     def _handle_entities_update(self, tracked_entities: set[str]) -> None:
+        """Replace the set of entities matched by the target selection."""
         self._tracked = tracked_entities
 
     @callback
     def _handle_event(self, event: Event[Any]) -> None:
+        """Run the action only for matching incident events and threshold."""
         data = event.data
         if data.get("entity_id") not in self._tracked or not self._matches(
             data, self._threshold
@@ -232,6 +238,7 @@ class _IncidentEventListener(_AlertTracker):
         self._run_action(dict(data), f"{self._event_type} event", event.context)
 
     def _unsubscribe(self) -> None:
+        """Remove registry and event-bus listeners when the trigger detaches."""
         super()._unsubscribe()
         if self._bus_unsub is not None:
             self._bus_unsub()
@@ -257,6 +264,7 @@ class _TimedListener(_AlertTracker):
         offset: timedelta,
         run_action: TriggerActionRunner,
     ) -> None:
+        """Initialize alert timing, threshold, offset and timer bookkeeping."""
         super().__init__(hass, target_selection, run_action)
         self._attribute = attribute
         self._threshold = threshold
@@ -267,6 +275,7 @@ class _TimedListener(_AlertTracker):
 
     @callback
     def _handle_entities_update(self, tracked_entities: set[str]) -> None:
+        """Reconcile active timers with the latest selected alert entities."""
         for entity_id in self._tracked - tracked_entities:
             self._disarm(entity_id)
             self._fired.pop(entity_id, None)
@@ -283,10 +292,12 @@ class _TimedListener(_AlertTracker):
 
     @callback
     def _handle_state_change(self, event: Event[Any]) -> None:
+        """Re-evaluate the scheduled boundary when an incident state changes."""
         self._arm(event.data["entity_id"])
 
     @callback
     def _arm(self, entity_id: str) -> None:
+        """Schedule the selected incident time boundary once if still applicable."""
         state = self._hass.states.get(entity_id)
         value = state.attributes.get(self._attribute) if state else None
         if (
@@ -310,12 +321,14 @@ class _TimedListener(_AlertTracker):
 
     @callback
     def _disarm(self, entity_id: str) -> None:
+        """Cancel and remove the timer for the given incident."""
         armed = self._timers.pop(entity_id, None)
         if armed is not None:
             armed[1]()
 
     @callback
     def _fire(self, entity_id: str, value: str, _now: datetime) -> None:
+        """Revalidate the timer boundary and run the matching automation action."""
         self._timers.pop(entity_id, None)
         state = self._hass.states.get(entity_id)
         if state is None or state.attributes.get(self._attribute) != value:
@@ -336,6 +349,7 @@ class _TimedListener(_AlertTracker):
         self._run_action(payload, f"alert {self._attribute} reached")
 
     def _unsubscribe(self) -> None:
+        """Detach entity listeners and cancel all outstanding incident timers."""
         super()._unsubscribe()
         if self._state_unsub is not None:
             self._state_unsub()
@@ -363,9 +377,11 @@ class _TargetedTrigger(Trigger):
     async def async_validate_config(
         cls, hass: HomeAssistant, config: ConfigType
     ) -> ConfigType:
+        """Validate automation configuration against the trigger schema."""
         return cast(ConfigType, cls._schema(config))
 
     def __init__(self, hass: HomeAssistant, config: TriggerConfig) -> None:
+        """Initialize the target selection and normalized severity threshold."""
         super().__init__(hass, config)
         self._target: dict[str, Any] = config.target or {}
         self._options: dict[str, Any] = config.options or {}
@@ -382,6 +398,7 @@ class _TargetedTrigger(Trigger):
         run_action: TriggerActionRunner,
         did_not_trigger: TriggerNotTriggeredReporter | None = None,
     ) -> CALLBACK_TYPE:
+        """Attach the automation runner to the resolved target listener."""
         target_selection = TargetSelection(self._target)
         if not target_selection.has_any_target:
             raise HomeAssistantError(f"No target defined in {self._target}")
@@ -403,6 +420,7 @@ class _IncidentTrigger(_TargetedTrigger):
     def _listener(
         self, target_selection: TargetSelection, run_action: TriggerActionRunner
     ) -> _AlertTracker:
+        """Create the event listener for the configured incident trigger."""
         return _IncidentEventListener(
             self._hass,
             target_selection,
@@ -420,6 +438,7 @@ class _TimedIncidentTrigger(_TargetedTrigger):
     _attribute: str
 
     def __init__(self, hass: HomeAssistant, config: TriggerConfig) -> None:
+        """Translate the timing offset into a signed relative boundary."""
         super().__init__(hass, config)
         offset: timedelta = self._options[CONF_OFFSET]
         before = self._options[CONF_OFFSET_TYPE] == OFFSET_BEFORE
@@ -428,6 +447,7 @@ class _TimedIncidentTrigger(_TargetedTrigger):
     def _listener(
         self, target_selection: TargetSelection, run_action: TriggerActionRunner
     ) -> _AlertTracker:
+        """Create the time-bound listener for the selected alert attribute."""
         return _TimedListener(
             self._hass,
             target_selection,

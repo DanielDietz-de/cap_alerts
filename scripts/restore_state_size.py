@@ -29,7 +29,7 @@ marked ``*``.
 
 Usage:
     scripts/restore_state_size.py --storage config/.storage
-    scripts/restore_state_size.py --storage ... --url http://ha.lan:8123 --token "$TOKEN"
+    HA_TOKEN="$TOKEN" scripts/restore_state_size.py --storage ... --url https://ha.example.org
     scripts/restore_state_size.py --storage ... --json
 """
 
@@ -40,12 +40,11 @@ import json
 import os
 import statistics
 import sys
-import urllib.request
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from flow_walk import mint_token
+from flow_walk import HAClient
 
 ALERT_MARK = "_cap_alert_"
 # homeassistant/helpers/restore_state.py
@@ -64,12 +63,7 @@ def _record_bytes(state: dict, now: datetime) -> int:
 
 
 def _states(url: str, token: str) -> list[dict]:
-    req = urllib.request.Request(
-        f"{url.rstrip('/')}/api/states",
-        headers={"Authorization": f"Bearer {token}"},
-    )
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.load(resp)
+    return HAClient(url, token).request("GET", "/api/states")
 
 
 def measure(states: list[dict], storage: Path, now: datetime) -> dict:
@@ -143,11 +137,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--storage", type=Path, required=True)
     parser.add_argument("--url", default="http://localhost:8123")
-    parser.add_argument("--container", default="weather-alerts-card-ha")
-    parser.add_argument("--token", default=None, help="overrides $HA_TOKEN")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
-    token = args.token or os.environ.get("HA_TOKEN") or mint_token(args.container)
+    token = os.environ.get("HA_TOKEN")
+    if not token:
+        parser.error("Set HA_TOKEN to a dedicated test credential")
     result = measure(_states(args.url, token), args.storage, datetime.now(UTC))
     if args.json:
         json.dump(result, sys.stdout, indent=2)

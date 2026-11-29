@@ -10,9 +10,9 @@ from custom_components.cap_alerts import sensor
 # --- _short_hash / _alert_object_id ------------------------------------------
 
 
-def test_short_hash_matches_sha1_prefix():
+def test_short_hash_matches_sha256_prefix():
     uid = "entryA_nws_alert-123"
-    assert sensor._short_hash(uid) == hashlib.sha1(uid.encode()).hexdigest()[:8]
+    assert sensor._short_hash(uid) == hashlib.sha256(uid.encode()).hexdigest()[:8]
 
 
 def test_object_id_is_collision_proof_across_same_event():

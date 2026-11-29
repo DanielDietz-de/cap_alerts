@@ -148,7 +148,7 @@ async def _setup(hass) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={"provider": "eccc", "province": "ON"},
-        options={"streaming": False, "scan_interval": 300},
+        options={"streaming": False, "scan_interval": 300, "feed_source": "alertready"},
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)

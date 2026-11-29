@@ -14,3 +14,20 @@ htmlcov/
 # an issue or docs/, not the repo.
 *-probe-*.jsonl
 *.probe.jsonl
+
+# Local-only credentials, runtime data and generated security artifacts.
+.env
+.env.*
+!.env.example
+.storage/
+secrets.yaml
+credentials.json
+*.pem
+*.key
+*.p12
+*.sqlite*
+*.db
+.venv-*/
+*.log
+*-audit.json
+*-secrets.json
