@@ -114,7 +114,7 @@ class CAPAlertsFlowHandler(
             LOCATION_PROVIDER,
             WEATHER_PROVIDER,
         ):
-            return LocationOptionsFlow()
+            return ScopeOptionsFlow()
         return CAPAlertsOptionsFlowHandler()
 
     # ── Initial setup ──
@@ -293,10 +293,11 @@ class CAPAlertsOptionsFlowHandler(OptionsFlow):
         )
 
 
-class LocationOptionsFlow(OptionsFlow):
+class ScopeOptionsFlow(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        # Membership is scope, not a behaviour option; use Reconfigure.
-        """Direct membership changes to the location reconfiguration flow."""
+        """Direct the user to the canonical weather or warning scope editor."""
+        if self.config_entry.data.get(CONF_PROVIDER) == WEATHER_PROVIDER:
+            return self.async_abort(reason="weather_reconfigure_only")
         return self.async_abort(reason="location_reconfigure_only")

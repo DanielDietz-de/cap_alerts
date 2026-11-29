@@ -20,18 +20,42 @@ It is not a new warning provider, and existing warning entries need no migration
    for example `weather.home` from MET Norway. Order determines their fallback
    priority. Known fixed coordinates inconsistent with the HA home are rejected;
    verify the location manually where the source does not expose a scope.
-6. Optionally choose a DWD Precipitation type sensor, native Moon sensor, and an
-   outdoor temperature sensor for the same home. In DWD Precipitation, enable
-   **Extra state attributes** and wait for its precipitation-type sensor to
-   expose a valid \`source_timestamp\` before selecting it. CAP validates this
-   prerequisite. Clear an optional sensor selection in Reconfigure to remove it.
-   CAP and template sources are
-   rejected where they would introduce a direct weather feedback loop. If no Moon
-   sensor is chosen/available, Astral computes its phase locally.
+6. Optional entity selectors appear only when compatible, enabled entities
+   exist. DWD Precipitation type now (HymecNG) supplies the observed precipitation
+   type; CAP selects only that sensor, not the other DWD precipitation
+   metrics. Moon phase is calculated locally with Astral by default, so
+   the native Moon integration is not required. Choose an outdoor temperature
+   sensor only if one is available for the same home.
 7. Save. The device is named **CAP Weather Home**. In the entity registry find its
    native `weather.*` entity (normally `weather.cap_weather_home`), its metric
    sensors and diagnostic sensors. The actual entity ID depends on HA registration
    and user renames; use the registry or a selector rather than assuming it.
+
+## Add or change sources after installation
+
+The existing weather hub does not need to be removed or created again.
+
+1. For DWD precipitation type, install
+   [DWD Precipitation](https://github.com/Hoffmann77/ha-dwd-precipitation)
+   via HACS and add that integration for the same Home Assistant home.
+2. In the DWD Precipitation Home entry's options, open **Advanced → Add
+   technical details to the sensors** (formerly Extra state attributes).
+   Ensure its **Precipitation type now** sensor is enabled and
+   publishes a valid `source_timestamp`. This is independent of the CAP DWD
+   warning feed and of Bright Sky radar precipitation rates.
+3. Open **Settings → Devices & services → CAP Alerts → CAP Weather Home →
+   three-dot menu → Reconfigure**. Do not select **Add hub** again.
+   The same form now offers the compatible sensor; the existing compatible
+   sources and settings are prefilled. Select the new precipitation type
+   sensor, retain the other settings, then save.
+4. To remove an optional source, clear its selection and save. Deleted,
+   disabled or no-longer-compatible entities are not offered and saving drops
+   those assignments. An unavailable but still registered and compatible
+   source remains selectable; runtime freshness checks still apply.
+
+The weather options dialog also points to this reconfiguration path. Reconfigure
+updates the same entry and retains its entity identity; warning entries are not
+changed.
 
 Recommended for Heimat: keep the current MET weather entity; add Open-Meteo Best
 Match (or ICON Seamless), Bright Sky observations/radar, and use MET as a fallback.

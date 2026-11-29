@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.11.5 (2026-11-29)
+
+- Hide optional weather source selectors when there are no compatible, enabled
+  entities. Restrict DWD precipitation type to the HymecNG type sensor and
+  avoid unrelated or recursive weather sources.
+- Explain the automatic local lunar phase, the DWD Precipitation prerequisite
+  and how to add or remove sources through Reconfigure without a new hub.
+- Keep existing settings and submitted selections on validation errors, clarify
+  the weather options dialog, and cover late source configuration in tests.
+
 ## 2026.11.4 (2026-11-29)
 
 - Categorize Add Hub into weather data and forecasts, weather warnings, civil

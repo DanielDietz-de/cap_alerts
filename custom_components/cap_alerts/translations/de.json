@@ -38,30 +38,42 @@
       },
       "weather_fusion": {
         "title": "Wetterdaten und Vorhersagen",
-        "description": "Führe aktuelles Wetter und Vorhersagen in einer Wetterentität für deinen Home-Assistant-Heimatstandort zusammen. Wähle Open-Meteo, DWD-Beobachtungs- und Radardaten über Bright Sky, vorhandene Wetterentitäten oder lokale Sensoren desselben Standorts. Diese Funktion ruft keine amtlichen Warnmeldungen ab. Open-Meteo und Bright Sky erhalten nur bei Aktivierung gerundete Heimatkoordinaten über ihre öffentlichen APIs. Bright Sky unterstützt Deutschland. Konfiguriere ortsfeste Quellen nach einem Umzug erneut.",
+        "description": "Führe aktuelles Wetter und Vorhersagen für deinen Home-Assistant-Heimatstandort zusammen. Open-Meteo und Bright Sky erhalten nur bei Aktivierung gerundete Heimatkoordinaten über ihre öffentlichen APIs. Bright Sky unterstützt Deutschland. Dieser Hub ruft keine amtlichen Warnungen ab.\n\n**Optionale Quellen:** Es werden nur kompatible, aktivierte Entitäten angeboten. Die Mondphase wird standardmäßig lokal berechnet; die native Moon-Integration ist optional. Für die Niederschlagsart installiere [DWD Precipitation](https://github.com/Hoffmann77/ha-dwd-precipitation) für denselben Standort, öffne beim Eintrag Home die Optionen **Erweitert → Technische Details zu den Sensoren hinzufügen** und warte, bis der Sensor Niederschlagsart aktuell einen gültigen Quellzeitstempel liefert. Fehlt das Feld, schließe die Einrichtung zunächst ab und ergänze die Quelle später.\n\nQuellen hinzufügen oder ändern: **Einstellungen → Geräte & Dienste → CAP Alerts → CAP Weather Home → Drei-Punkte-Menü → Neu konfigurieren**. Leere eine optionale Auswahl, um sie zu entfernen. Beim Speichern entfallen auch nicht mehr kompatible Zuordnungen (z. B. gelöschte oder deaktivierte Entitäten). Konfiguriere ortsfeste Quellen nach einem Umzug erneut.",
         "data": {
           "open_meteo": "Open-Meteo verwenden (nicht kommerzielle API)",
           "weather_entities": "Vorhandene Wetterentitäten (Prioritätsreihenfolge)",
-          "radar_type_entity": "DWD-Niederschlagsart-Sensor (zusätzliche Zustandsattribute erforderlich)",
-          "moon_entity": "Mondphasensensor",
-          "local_temperature_entity": "Lokaler Außentemperatursensor",
+          "radar_type_entity": "DWD-Niederschlagsart-Sensor (optional)",
+          "moon_entity": "Mondphasensensor (optional; standardmäßig lokale Berechnung)",
+          "local_temperature_entity": "Lokaler Außentemperatursensor (optional)",
           "open_model": "Open-Meteo-Wettermodell",
           "bright_sky": "DWD-Wetterstationsdaten über Bright Sky",
           "bright_sky_radar": "DWD-Radar über Bright Sky"
+        },
+        "data_description": {
+          "weather_entities": "Wähle kompatible Wetterentitäten desselben Heimatstandorts in der gewünschten Prioritätsreihenfolge (maximal vier).",
+          "radar_type_entity": "Wähle Niederschlagsart aktuell (HymecNG), nicht einen Mengen- oder Intensitätssensor. Aktiviere in den Optionen von DWD Precipitation Erweitert → Technische Details zu den Sensoren hinzufügen; der Sensor muss source_timestamp liefern.",
+          "moon_entity": "Leer lassen für die lokale Mondphasenberechnung. Die native Moon-Integration ist nicht erforderlich.",
+          "local_temperature_entity": "Wähle einen tatsächlichen Außentemperatursensor für denselben Standort."
         }
       },
       "reconfigure_weather_fusion": {
         "title": "Wetterdaten und Vorhersagen neu konfigurieren",
-        "description": "Führe aktuelles Wetter und Vorhersagen in einer Wetterentität für deinen Home-Assistant-Heimatstandort zusammen. Wähle Open-Meteo, DWD-Beobachtungs- und Radardaten über Bright Sky, vorhandene Wetterentitäten oder lokale Sensoren desselben Standorts. Diese Funktion ruft keine amtlichen Warnmeldungen ab. Open-Meteo und Bright Sky erhalten nur bei Aktivierung gerundete Heimatkoordinaten über ihre öffentlichen APIs. Bright Sky unterstützt Deutschland. Konfiguriere ortsfeste Quellen nach einem Umzug erneut.",
+        "description": "Führe aktuelles Wetter und Vorhersagen für deinen Home-Assistant-Heimatstandort zusammen. Open-Meteo und Bright Sky erhalten nur bei Aktivierung gerundete Heimatkoordinaten über ihre öffentlichen APIs. Bright Sky unterstützt Deutschland. Dieser Hub ruft keine amtlichen Warnungen ab.\n\n**Optionale Quellen:** Es werden nur kompatible, aktivierte Entitäten angeboten. Die Mondphase wird standardmäßig lokal berechnet; die native Moon-Integration ist optional. Für die Niederschlagsart installiere [DWD Precipitation](https://github.com/Hoffmann77/ha-dwd-precipitation) für denselben Standort, öffne beim Eintrag Home die Optionen **Erweitert → Technische Details zu den Sensoren hinzufügen** und warte, bis der Sensor Niederschlagsart aktuell einen gültigen Quellzeitstempel liefert. Fehlt das Feld, schließe die Einrichtung zunächst ab und ergänze die Quelle später.\n\nQuellen hinzufügen oder ändern: **Einstellungen → Geräte & Dienste → CAP Alerts → CAP Weather Home → Drei-Punkte-Menü → Neu konfigurieren**. Leere eine optionale Auswahl, um sie zu entfernen. Beim Speichern entfallen auch nicht mehr kompatible Zuordnungen (z. B. gelöschte oder deaktivierte Entitäten). Konfiguriere ortsfeste Quellen nach einem Umzug erneut.",
         "data": {
           "open_meteo": "Open-Meteo verwenden (nicht kommerzielle API)",
           "weather_entities": "Vorhandene Wetterentitäten (Prioritätsreihenfolge)",
-          "radar_type_entity": "DWD-Niederschlagsart-Sensor (zusätzliche Zustandsattribute erforderlich)",
-          "moon_entity": "Mondphasensensor",
-          "local_temperature_entity": "Lokaler Außentemperatursensor",
+          "radar_type_entity": "DWD-Niederschlagsart-Sensor (optional)",
+          "moon_entity": "Mondphasensensor (optional; standardmäßig lokale Berechnung)",
+          "local_temperature_entity": "Lokaler Außentemperatursensor (optional)",
           "open_model": "Open-Meteo-Wettermodell",
           "bright_sky": "DWD-Wetterstationsdaten über Bright Sky",
           "bright_sky_radar": "DWD-Radar über Bright Sky"
+        },
+        "data_description": {
+          "weather_entities": "Wähle kompatible Wetterentitäten desselben Heimatstandorts in der gewünschten Prioritätsreihenfolge (maximal vier).",
+          "radar_type_entity": "Wähle Niederschlagsart aktuell (HymecNG), nicht einen Mengen- oder Intensitätssensor. Aktiviere in den Optionen von DWD Precipitation Erweitert → Technische Details zu den Sensoren hinzufügen; der Sensor muss source_timestamp liefern.",
+          "moon_entity": "Leer lassen für die lokale Mondphasenberechnung. Die native Moon-Integration ist nicht erforderlich.",
+          "local_temperature_entity": "Wähle einen tatsächlichen Außentemperatursensor für denselben Standort."
         }
       },
       "location_status": {
@@ -296,7 +308,7 @@
       "mixed_location_scopes": "Wähle entweder nur Quellen, die dem Heimatstandort folgen, oder nur Quellen mit festem Standort.",
       "home_location_country_mismatch": "Das hinterlegte Heimatland stimmt nicht mit der gewählten oder zuvor bestätigten Quelle überein. Wähle den richtigen Anbieter oder das richtige Land und bestätige erneut.",
       "invalid_weather_sources": "Wähle mindestens eine gültige Wetterquelle für denselben Standort. Rekursive CAP- oder nicht unterstützte Entitäten sind nicht zulässig.",
-      "radar_timestamp_required": "Aktiviere zusätzliche Zustandsattribute in DWD Precipitation und warte, bis der Niederschlagsart-Sensor source_timestamp veröffentlicht. Wähle ihn dann erneut aus."
+      "radar_timestamp_required": "Öffne in DWD Precipitation beim Eintrag Home die Optionen → Erweitert → Technische Details zu den Sensoren hinzufügen. Warte, bis Niederschlagsart aktuell das Attribut source_timestamp liefert, und wähle den Sensor erneut aus."
     },
     "abort": {
       "already_configured": "Dieser Standort ist bereits eingerichtet. Konfiguriere den vorhandenen Eintrag neu, statt einen zweiten für denselben Bereich anzulegen.",
@@ -320,7 +332,8 @@
       }
     },
     "abort": {
-      "location_reconfigure_only": "Ändere erforderliche Quellen über Neu konfigurieren."
+      "location_reconfigure_only": "Ändere erforderliche Quellen über Neu konfigurieren.",
+      "weather_reconfigure_only": "Um Wetterquellen zu ergänzen oder zu ändern, schließe diesen Dialog und wähle unter Einstellungen → Geräte & Dienste → CAP Alerts beim Eintrag CAP Weather Home das Drei-Punkte-Menü → Neu konfigurieren. Der bestehende Wetter-Hub und die Warnquellen bleiben erhalten."
     }
   }
 }

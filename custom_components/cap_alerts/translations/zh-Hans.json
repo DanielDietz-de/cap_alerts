@@ -597,30 +597,42 @@
       },
       "weather_fusion": {
         "title": "天气数据与预报",
-        "description": "将当前天气和预报合并为家庭的一个 Home Assistant 天气实体。可选择 Open-Meteo、通过 Bright Sky 获取的 DWD 观测和雷达数据、现有天气实体或本地传感器。此功能不获取官方警报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。搬家后请重新配置固定来源。",
+        "description": "合并 Home Assistant 家庭位置的当前天气与预报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。此中心不获取官方警报。\n\n**可选来源：** 仅显示兼容且已启用的实体。默认在本地计算月相，原生 Moon 集成不是必需的。如需降水类型，请为同一位置安装 [DWD Precipitation](https://github.com/Hoffmann77/ha-dwd-precipitation)，打开 Home 条目的选项，启用 **Advanced → Add technical details to the sensors**（高级设置 → 为传感器添加技术详情），等待当前降水类型传感器提供有效的来源时间戳。如果没有此字段，请先完成设置，再添加该来源。\n\n添加或修改来源：**设置 → 设备与服务 → CAP Alerts → CAP Weather Home → 三点菜单 → 重新配置**。清除可选选择即可移除。保存时也会移除不再兼容的选择（例如已删除或禁用的实体）。搬家后请重新配置固定来源。",
         "data": {
           "open_meteo": "使用 Open-Meteo（非商业 API）",
           "weather_entities": "原生天气来源（优先顺序）",
-          "radar_type_entity": "DWD 降水类型传感器（需要额外状态属性）",
-          "moon_entity": "月相传感器",
-          "local_temperature_entity": "本地室外温度传感器",
+          "radar_type_entity": "DWD 降水类型传感器（可选）",
+          "moon_entity": "月相传感器（可选；默认本地计算）",
+          "local_temperature_entity": "本地室外温度传感器（可选）",
           "open_model": "Open-Meteo 模型",
           "bright_sky": "通过 Bright Sky 获取 DWD 气象站数据",
           "bright_sky_radar": "通过 Bright Sky 获取 DWD 雷达数据"
+        },
+        "data_description": {
+          "weather_entities": "按备用优先级选择同一家庭位置的兼容天气实体（最多四个）。",
+          "radar_type_entity": "选择当前降水类型（HymecNG）传感器，而不是降水量或强度传感器。DWD Precipitation 选项中必须启用 Advanced → Add technical details to the sensors，并提供 source_timestamp。",
+          "moon_entity": "留空即可本地计算月相，无需安装原生 Moon 集成。",
+          "local_temperature_entity": "选择同一位置的实际室外温度传感器。"
         }
       },
       "reconfigure_weather_fusion": {
         "title": "重新配置天气数据与预报",
-        "description": "将当前天气和预报合并为家庭的一个 Home Assistant 天气实体。可选择 Open-Meteo、通过 Bright Sky 获取的 DWD 观测和雷达数据、现有天气实体或本地传感器。此功能不获取官方警报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。搬家后请重新配置固定来源。",
+        "description": "合并 Home Assistant 家庭位置的当前天气与预报。仅在启用时向 Open-Meteo 和 Bright Sky 的公共 API 发送舍入后的家庭坐标。Bright Sky 支持德国。此中心不获取官方警报。\n\n**可选来源：** 仅显示兼容且已启用的实体。默认在本地计算月相，原生 Moon 集成不是必需的。如需降水类型，请为同一位置安装 [DWD Precipitation](https://github.com/Hoffmann77/ha-dwd-precipitation)，打开 Home 条目的选项，启用 **Advanced → Add technical details to the sensors**（高级设置 → 为传感器添加技术详情），等待当前降水类型传感器提供有效的来源时间戳。如果没有此字段，请先完成设置，再添加该来源。\n\n添加或修改来源：**设置 → 设备与服务 → CAP Alerts → CAP Weather Home → 三点菜单 → 重新配置**。清除可选选择即可移除。保存时也会移除不再兼容的选择（例如已删除或禁用的实体）。搬家后请重新配置固定来源。",
         "data": {
           "open_meteo": "使用 Open-Meteo（非商业 API）",
           "weather_entities": "原生天气来源（优先顺序）",
-          "radar_type_entity": "DWD 降水类型传感器（需要额外状态属性）",
-          "moon_entity": "月相传感器",
-          "local_temperature_entity": "本地室外温度传感器",
+          "radar_type_entity": "DWD 降水类型传感器（可选）",
+          "moon_entity": "月相传感器（可选；默认本地计算）",
+          "local_temperature_entity": "本地室外温度传感器（可选）",
           "open_model": "Open-Meteo 模型",
           "bright_sky": "通过 Bright Sky 获取 DWD 气象站数据",
           "bright_sky_radar": "通过 Bright Sky 获取 DWD 雷达数据"
+        },
+        "data_description": {
+          "weather_entities": "按备用优先级选择同一家庭位置的兼容天气实体（最多四个）。",
+          "radar_type_entity": "选择当前降水类型（HymecNG）传感器，而不是降水量或强度传感器。DWD Precipitation 选项中必须启用 Advanced → Add technical details to the sensors，并提供 source_timestamp。",
+          "moon_entity": "留空即可本地计算月相，无需安装原生 Moon 集成。",
+          "local_temperature_entity": "选择同一位置的实际室外温度传感器。"
         }
       }
     },
@@ -639,7 +651,8 @@
       "home_location_unavailable": "Home Assistant 家庭位置未配置或无效。请先在系统设置中设置有效位置。",
       "home_location_changed": "验证期间家庭位置发生变化，请重试。",
       "mixed_location_scopes": "请勿将自动跟随家庭位置的来源与固定位置来源混合。",
-      "home_location_country_mismatch": "家庭位置的国家与所选警报来源不匹配。请选择适合该国家的来源并重新确认。"
+      "home_location_country_mismatch": "家庭位置的国家与所选警报来源不匹配。请选择适合该国家的来源并重新确认。",
+      "radar_timestamp_required": "在 DWD Precipitation 中打开 Home 条目的选项 → Advanced → Add technical details to the sensors（高级 → 为传感器添加技术详情）。等待当前降水类型传感器提供 source_timestamp 后重新选择。"
     },
     "abort": {
       "reconfigure_successful": "配置更新成功。",
@@ -676,7 +689,8 @@
       "invalid_geocode_prefix": "区域代码前缀无效。请使用以逗号分隔的代码列表，仅可包含字母、数字以及 : _ . - （每个最多 32 个字符）。"
     },
     "abort": {
-      "location_reconfigure_only": "Use Reconfigure to change required sources."
+      "location_reconfigure_only": "Use Reconfigure to change required sources.",
+      "weather_reconfigure_only": "要添加或修改天气来源，请关闭此对话框，在设置 → 设备与服务 → CAP Alerts 中选择 CAP Weather Home 的三点菜单 → 重新配置。现有天气中心和警报条目保持不变。"
     }
   },
   "entity": {

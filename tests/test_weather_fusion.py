@@ -233,7 +233,9 @@ async def test_weather_entry_lifecycle_and_warning_isolation(
         ),
     ) as fetch:
         assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
+        # Weather startup deliberately performs its first refresh in an entry
+        # background task so a slow weather provider cannot block HA startup.
+        await hass.async_block_till_done(wait_background_tasks=True)
         entity_id = er.async_get(hass).async_get_entity_id(
             "weather", DOMAIN, f"{entry.entry_id}_weather"
         )
@@ -242,6 +244,15 @@ async def test_weather_entry_lifecycle_and_warning_isolation(
         assert state is not None and state.state == "cloudy"
         assert state.attributes["temperature"] == 5
         assert state.attributes["weather_schema"] == 1
+        # The local phase must still be exposed without a native Moon entry.
+        assert state.attributes["moon_phase"] == local_moon(
+            datetime.now(timezone.utc), hass.config.time_zone
+        )
+        moon_id = er.async_get(hass).async_get_entity_id(
+            "sensor", DOMAIN, f"{entry.entry_id}_weather_moon_phase"
+        )
+        assert moon_id is not None
+        assert hass.states.get(moon_id).state == state.attributes["moon_phase"]
         assert fetch.await_count
         forecasts = await hass.services.async_call(
             "weather",
@@ -261,6 +272,9 @@ async def test_weather_entry_lifecycle_and_warning_isolation(
         await entry.runtime_data.async_refresh()
         await hass.async_block_till_done()
         assert hass.states.get(entity_id).state == "unavailable"
+        assert hass.states.get(moon_id).state == local_moon(
+            datetime.now(timezone.utc), hass.config.time_zone
+        )
         assert (
             read_source_summary(hass, hass_admin_user, count, NOW.replace(hour=1))
             == before
@@ -281,6 +295,12 @@ async def test_weather_flow(hass, enable_custom_integrations):
         menu["flow_id"], {"next_step_id": "weather_fusion"}
     )
     assert form["step_id"] == "weather_fusion"
+    assert [str(key) for key in form["data_schema"].schema] == [
+        OPEN_METEO,
+        OPEN_MODEL,
+        BRIGHT_SKY,
+        BRIGHT_RADAR,
+    ]
     empty = await hass.config_entries.flow.async_configure(
         form["flow_id"],
         {
@@ -458,9 +478,11 @@ async def test_weather_flow_dwd_timestamp_and_removable_optional_sources(
     set_home(hass)
     registry = er.async_get(hass)
     radar = registry.async_get_or_create(
-        "sensor", "dwd_precipitation", "type"
+        "sensor", "dwd_precipitation", "type", translation_key="precipitation_type_now"
     ).entity_id
-    moon = registry.async_get_or_create("sensor", "moon", "phase").entity_id
+    moon = registry.async_get_or_create(
+        "sensor", "moon", "phase", translation_key="phase"
+    ).entity_id
     local = registry.async_get_or_create("sensor", "mqtt", "outside").entity_id
     hass.states.async_set(radar, "rain")
     hass.states.async_set(moon, "full_moon")
@@ -513,6 +535,197 @@ async def test_weather_flow_dwd_timestamp_and_removable_optional_sources(
             key in entry.data for key in (RADAR_ENTITY, MOON_ENTITY, TEMPERATURE_ENTITY)
         )
         await hass.async_block_till_done()
+
+
+def _weather_schema(form):
+    return {
+        str(key): (key, selector)
+        for key, selector in form["data_schema"].schema.items()
+    }
+
+
+async def test_weather_reconfigure_add_sources_after_setup(
+    hass, enable_custom_integrations
+):
+    """Late-added compatible sources are offered without creating another hub."""
+    set_home(hass)
+    registry = er.async_get(hass)
+    met = registry.async_get_or_create("weather", "met", "home")
+    registry.async_get_or_create("weather", DOMAIN, "recursive")
+    registry.async_get_or_create("weather", "template", "template")
+    registry.async_get_or_create(
+        "sensor", "template", "temp", original_device_class="temperature"
+    )
+    registry.async_get_or_create("sensor", "mqtt", "unrelated")
+    menu = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    form = await hass.config_entries.flow.async_configure(
+        menu["flow_id"], {"next_step_id": "weather_fusion"}
+    )
+    schema = _weather_schema(form)
+    assert set(schema) == {
+        OPEN_METEO,
+        OPEN_MODEL,
+        BRIGHT_SKY,
+        BRIGHT_RADAR,
+        NATIVE_ENTITIES,
+    }
+    assert schema[NATIVE_ENTITIES][1].config["include_entities"] == [met.entity_id]
+    settings = {
+        OPEN_METEO: True,
+        OPEN_MODEL: "icon_seamless",
+        BRIGHT_SKY: True,
+        BRIGHT_RADAR: True,
+        NATIVE_ENTITIES: [met.entity_id],
+    }
+    with patch(
+        "custom_components.cap_alerts.async_setup_entry",
+        new=AsyncMock(return_value=True),
+    ):
+        created = await hass.config_entries.flow.async_configure(
+            form["flow_id"], settings
+        )
+        assert created["type"] == "create_entry"
+        entry = created["result"]
+        original_id, original_unique_id = entry.entry_id, entry.unique_id
+        await hass.async_block_till_done()
+
+        options = await hass.config_entries.options.async_init(entry.entry_id)
+        assert options["type"] == "abort"
+        assert options["reason"] == "weather_reconfigure_only"
+
+        radar = registry.async_get_or_create(
+            "sensor",
+            "dwd_precipitation",
+            "test_hymecng",
+            translation_key="precipitation_type_now",
+            suggested_object_id="custom_renamed_sensor",
+        )
+        registry.async_get_or_create(
+            "sensor",
+            "dwd_precipitation",
+            "total",
+            translation_key="precipitation_last_1h",
+        )
+        registry.async_get_or_create(
+            "sensor",
+            "dwd_precipitation",
+            "disabled",
+            translation_key="precipitation_type_now",
+            disabled_by=er.RegistryEntryDisabler.USER,
+        )
+        moon = registry.async_get_or_create(
+            "sensor", "moon", "phase", translation_key="phase"
+        )
+        registry.async_get_or_create(
+            "sensor", "moon", "other", translation_key="not_phase"
+        )
+        local = registry.async_get_or_create(
+            "sensor", "mqtt", "outdoor", original_device_class="temperature"
+        )
+        hass.states.async_set(
+            radar.entity_id,
+            "rain",
+            {"source_timestamp": datetime.now(timezone.utc).isoformat()},
+        )
+        hass.states.async_set(moon.entity_id, "full_moon")
+        hass.states.async_set(
+            local.entity_id,
+            "3",
+            {"device_class": "temperature", "unit_of_measurement": "°C"},
+        )
+
+        reconf = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+        )
+        assert reconf["step_id"] == "reconfigure_weather_fusion"
+        schema = _weather_schema(reconf)
+        for key, entity in (
+            (RADAR_ENTITY, radar),
+            (MOON_ENTITY, moon),
+            (TEMPERATURE_ENTITY, local),
+            (NATIVE_ENTITIES, met),
+        ):
+            assert schema[key][1].config["include_entities"] == [entity.entity_id]
+        for key in (OPEN_METEO, OPEN_MODEL, BRIGHT_SKY, BRIGHT_RADAR):
+            assert schema[key][0].default() == settings[key]
+        assert schema[NATIVE_ENTITIES][0].description["suggested_value"] == [
+            met.entity_id
+        ]
+
+        # Adding radar does not require the Moon integration or changing existing sources.
+        result = await hass.config_entries.flow.async_configure(
+            reconf["flow_id"], {**settings, RADAR_ENTITY: radar.entity_id}
+        )
+        assert result["type"] == "abort"
+        assert result["reason"] == "reconfigure_successful"
+        await hass.async_block_till_done()
+        assert entry.entry_id == original_id
+        assert entry.unique_id == original_unique_id
+        assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+        assert all(entry.data[key] == value for key, value in settings.items())
+        assert entry.data[RADAR_ENTITY] == radar.entity_id
+        assert MOON_ENTITY not in entry.data
+
+        # A registered temporarily unavailable entity is not mistaken for a
+        # deleted source. The user can clear it or restore its metadata.
+        hass.states.async_set(radar.entity_id, "unavailable")
+        reconf = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+        )
+        schema = _weather_schema(reconf)
+        assert schema[RADAR_ENTITY][0].description["suggested_value"] == radar.entity_id
+        hass.config_entries.flow.async_abort(reconf["flow_id"])
+
+        # A deleted/disabled optional sensor is no longer offered; saving
+        # explicitly removes the incompatible assignment as documented.
+        registry.async_update_entity(
+            radar.entity_id, disabled_by=er.RegistryEntryDisabler.USER
+        )
+        reconf = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+        )
+        assert RADAR_ENTITY not in _weather_schema(reconf)
+        result = await hass.config_entries.flow.async_configure(
+            reconf["flow_id"], settings
+        )
+        assert result["reason"] == "reconfigure_successful"
+        await hass.async_block_till_done()
+        assert RADAR_ENTITY not in entry.data
+        assert all(entry.data[key] == value for key, value in settings.items())
+
+
+async def test_weather_flow_revalidates_registry_and_preserves_input(
+    hass, enable_custom_integrations
+):
+    set_home(hass)
+    registry = er.async_get(hass)
+    radar = registry.async_get_or_create(
+        "sensor", "dwd_precipitation", "type", translation_key="precipitation_type_now"
+    )
+    hass.states.async_set(radar.entity_id, "rain")
+    menu = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    form = await hass.config_entries.flow.async_configure(
+        menu["flow_id"], {"next_step_id": "weather_fusion"}
+    )
+    settings = {
+        OPEN_METEO: True,
+        OPEN_MODEL: "icon_seamless",
+        BRIGHT_SKY: True,
+        BRIGHT_RADAR: True,
+        RADAR_ENTITY: radar.entity_id,
+    }
+    failed = await hass.config_entries.flow.async_configure(form["flow_id"], settings)
+    assert failed["errors"] == {"base": "radar_timestamp_required"}
+    schema = _weather_schema(failed)
+    assert schema[RADAR_ENTITY][0].description["suggested_value"] == radar.entity_id
+    assert schema[OPEN_METEO][0].default() is True
+    assert schema[OPEN_MODEL][0].default() == "icon_seamless"
+    registry.async_update_entity(
+        radar.entity_id, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    failed = await hass.config_entries.flow.async_configure(form["flow_id"], settings)
+    assert failed["errors"] == {"base": "invalid_weather_sources"}
+    assert RADAR_ENTITY not in _weather_schema(failed)
 
 
 async def test_weather_local_sensor_report_during_provider_fetch(
