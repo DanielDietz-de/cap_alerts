@@ -68,6 +68,16 @@ warnings, source health, freshness and the full four-level CAP severity scale.
 See [privacy](docs/privacy.md), [security](SECURITY.md), and the
 [code and operations reference](docs/code-operations-reference.md).
 
+## Optional weather fusion
+
+From 2026.11.3, the same integration also offers an independent, opt-in **Weather
+fusion** entry for the configured HA home. It combines selected existing
+native weather integrations, Open-Meteo models, DWD station observations and
+radar through Bright Sky, and optional local measurements. It publishes a native
+weather entity with hourly/daily forecasts, provenance and additional metric
+sensors. Existing warnings and the warning summary API remain independent.
+See [setup, source policy, data contract and rollback](docs/weather-fusion.md).
+
 ## Direct DWD warnings (Germany)
 
 Select **DWD (Germany)** in the CAP Alerts provider menu. Choose

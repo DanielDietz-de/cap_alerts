@@ -28,6 +28,7 @@ options change.
 from __future__ import annotations
 
 import logging
+from typing import cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, EVENT_HOMEASSISTANT_STOP
@@ -45,6 +46,7 @@ from .const import (
     LOCATION_PROVIDER,
     PLATFORMS,
     USER_AGENT,
+    WEATHER_PROVIDER,
 )
 from .coordinator import AlertsDataUpdateCoordinator
 from .flows.common import _compute_device_title, compute_scope_key
@@ -103,6 +105,23 @@ def _async_ensure_scope_key(hass: HomeAssistant, entry: ConfigEntry) -> None:
 async def async_setup_entry(hass: HomeAssistant, entry: CAPAlertsConfigEntry) -> bool:
     """Set up CAP Alerts from a config entry."""
     _async_ensure_scope_key(hass, entry)
+    if entry.data.get(CONF_PROVIDER) == WEATHER_PROVIDER:
+        from .weather_data.coordinator import WeatherCoordinator
+        from .weather_data.model import Snapshot
+
+        weather_entry = cast(ConfigEntry[WeatherCoordinator], entry)
+        weather = WeatherCoordinator(hass, weather_entry)
+        weather_entry.runtime_data = weather
+        weather.async_set_updated_data(Snapshot())
+        await hass.config_entries.async_forward_entry_setups(
+            entry, ["weather", "sensor"]
+        )
+        weather.attach()
+        entry.async_on_unload(entry.add_update_listener(_async_location_updated))
+        entry.async_create_background_task(
+            hass, weather.async_refresh(), "CAP weather first refresh"
+        )
+        return True
     if entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
         await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
         entry.async_on_unload(entry.add_update_listener(_async_location_updated))
@@ -225,6 +244,10 @@ def _async_first_refresh_in_background(
 
 async def async_unload_entry(hass: HomeAssistant, entry: CAPAlertsConfigEntry) -> bool:
     """Unload a config entry."""
+    if entry.data.get(CONF_PROVIDER) == WEATHER_PROVIDER:
+        return await hass.config_entries.async_unload_platforms(
+            entry, ["weather", "sensor"]
+        )
     platforms = (
         ["sensor"] if entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER else PLATFORMS
     )
@@ -233,6 +256,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: CAPAlertsConfigEntry) -
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Clear the repairs and the restore file of an entry that is being deleted."""
+    if entry.data.get(CONF_PROVIDER) == WEATHER_PROVIDER:
+        return
     async_delete_issues(hass, entry)
     await AlertRestoreStore(hass, entry.entry_id).async_remove()
 

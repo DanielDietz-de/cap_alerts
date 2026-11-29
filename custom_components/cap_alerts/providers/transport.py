@@ -113,6 +113,8 @@ HOSTS: Mapping[str, frozenset[str]] = {
     "geosphere": frozenset({"warnungen.zamg.at"}),
     "twc": frozenset({"www.tsunami.gov"}),
     "dwd": frozenset({"opendata.dwd.de", "maps.dwd.de"}),
+    "weather_open_meteo": frozenset({"api.open-meteo.com"}),
+    "weather_bright_sky": frozenset({"api.brightsky.dev"}),
 }
 MAX_BODY_BYTES = 16 * 1024 * 1024
 MAX_WFS_BYTES = 512 * 1024
@@ -343,9 +345,12 @@ def async_get_clientsession(
 ) -> aiohttp.ClientSession:
     """Return one isolated session facade per provider (shared across entries)."""
     data = hass.data.setdefault(DOMAIN, {})
-    if "public_client" not in data:
-        data["public_client"] = _make_client(hass)
+    client_key = (
+        "weather_public_client" if provider.startswith("weather_") else "public_client"
+    )
+    if client_key not in data:
+        data[client_key] = _make_client(hass)
     sessions = data.setdefault("public_sessions", {})
     if provider not in sessions:
-        sessions[provider] = PublicSession(data["public_client"], HOSTS[provider])
+        sessions[provider] = PublicSession(data[client_key], HOSTS[provider])
     return cast(aiohttp.ClientSession, sessions[provider])

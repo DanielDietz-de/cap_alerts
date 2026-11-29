@@ -39,3 +39,7 @@ never provide production administrator credentials to capture or test tools.
 Automated public issue publication of untrusted external probe content is
 disabled. Security reporting is private. Official warning apps remain the
 authoritative independent fallback.
+
+## Optional weather data
+
+Enabling Open-Meteo or Bright Sky weather explicitly shares the configured HA home coordinates rounded to four decimals with those providers. They are disabled by default; no new weather requests occur on warning-only installations. Weather diagnostics omit source entity IDs, raw data, coordinates and private scope binding. See [weather fusion privacy and provider terms](weather-fusion.md#security-privacy-lifecycle).

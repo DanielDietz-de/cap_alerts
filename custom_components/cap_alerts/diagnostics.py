@@ -89,6 +89,7 @@ from .const import (
     PLATFORM_VERSION,
     TWC_REGIONS,
     TWC_SLOT_URL,
+    WEATHER_PROVIDER,
 )
 from .conventions import CONVENTIONS, PipelineStage, SourceConventions, conventions_for
 from .location import location_snapshot
@@ -162,6 +163,21 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: CAPAlertsConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
+    if entry.data.get(CONF_PROVIDER) == WEATHER_PROVIDER:
+        from .weather_data.coordinator import WeatherCoordinator
+        from .weather_data.model import Snapshot
+
+        runtime = getattr(entry, "runtime_data", None)
+        data = runtime.data if isinstance(runtime, WeatherCoordinator) else Snapshot()
+        return {
+            "entry": {"provider": WEATHER_PROVIDER},
+            "available_sources": len(data.sources),
+            "missing_sources": len(data.missing),
+            "agreement": data.agreement,
+            "fields": sorted(data.values),
+            "hourly_count": len(data.hourly),
+            "daily_count": len(data.daily),
+        }
     if entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
         state, summary = location_snapshot(
             hass, entry.data[CONF_LOCATION_SOURCES], datetime.now(timezone.utc)

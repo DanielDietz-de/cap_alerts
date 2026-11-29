@@ -92,3 +92,7 @@ Run the floor-Core suite separately using the CI matrix pins. The release PR
 must retain the actual CI, security scan, independent review and runtime
 smoke results for its exact head. Do not treat synthetic fixtures as proof
 of real German warning availability or a successful production installation.
+
+## Weather subsystem (optional)
+
+See [Weather fusion](weather-fusion.md) for all runtime interfaces and operation. The independent coordinator is in weather_data/coordinator.py, validated provider adapters in weather_data/providers.py and brightsky.py, pure fusion/nowcast logic in weather_data/model.py, and native HA entities in weather.py and weather_data/sensors.py. The optional weather config flow is flows/weather_fusion.py.
