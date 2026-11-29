@@ -33,6 +33,7 @@ from .const import (
     CONF_REGIONS,
     CONF_TIMEOUT,
     CONF_TRACKER_ENTITY,
+    CONF_USE_HOME,
     CONF_ZONE_ID,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_TIMEOUT,
@@ -57,6 +58,7 @@ def is_fixed_source(entry: ConfigEntry) -> bool:
         and any(
             data.get(k)
             for k in (
+                CONF_USE_HOME,
                 CONF_GPS_LOC,
                 CONF_ZONE_ID,
                 CONF_PROVINCE,
@@ -134,7 +136,15 @@ def source_health(coordinator: Any, now: datetime) -> dict[str, Any]:
     ):
         fresh_until = min(fresh_until, provider_deadline)
     issues = list(getattr(coordinator, "poll_issues", ()))
-    if not coordinator.last_update_success:
+    if not getattr(
+        coordinator,
+        "home_scope_current",
+        not getattr(coordinator.config_entry, "data", {}).get(CONF_USE_HOME),
+    ):
+        status = "scope_changed"
+        issues.append("home_location_changed")
+        success = fresh_until = partial = None
+    elif not coordinator.last_update_success:
         status = "unavailable"
     elif issues:
         status = "degraded"
@@ -289,6 +299,8 @@ def location_snapshot(
         sources.append(
             {"id": entry_id, "provider": entry.data.get(CONF_PROVIDER), **health}
         )
+        if health["status"] == "scope_changed":
+            continue
         observed.extend(
             (alert, health["complete"])
             for alert in (runtime.data or {}).values()

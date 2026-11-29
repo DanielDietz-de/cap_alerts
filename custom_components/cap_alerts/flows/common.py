@@ -30,15 +30,15 @@ from ..const import (
     CONF_REGIONS,
     CONF_SOURCE_ID,
     CONF_TRACKER_ENTITY,
+    CONF_USE_HOME,
     CONF_ZONE_ID,
     CONFIG_FLOW_TIMEOUT,
-    HA_ONBOARDING_LATITUDE,
-    HA_ONBOARDING_LONGITUDE,
     LOCATION_PROVIDER,
     METEOALARM_COUNTRY_NAMES,
     USER_AGENT,
     WMO_SOURCE_NAMES,
 )
+from ..home_location import home_country, home_gps, home_reference, home_scope_error
 from ..providers import get_provider
 from ..providers.transport import async_get_clientsession
 from ..schema import vol
@@ -91,6 +91,8 @@ def compute_scope_key(data: Mapping[str, Any]) -> str:
             parts.extend((label, str(value).strip()))
 
     add("source", data.get(CONF_SOURCE_ID))
+    if data.get(CONF_USE_HOME):
+        add("home", "ha")
     for label, field in (
         ("country_source", CONF_COUNTRY_ENTITY),
         ("tracker", CONF_TRACKER_ENTITY),
@@ -147,6 +149,34 @@ class ScopedEntryFlowMixin(ConfigFlow):
                 )
         except (TimeoutError, aiohttp.ClientError, ValueError):
             return "cannot_connect"
+
+    async def _async_home_location_step(
+        self,
+        step_id: str,
+        data: dict[str, Any],
+        user_input: dict[str, Any] | None,
+        entry: ConfigEntry | None = None,
+    ) -> ConfigFlowResult:
+        """Confirm a persistent home reference using the existing scope validator."""
+        errors: dict[str, str] = {}
+        gps = home_gps(self.hass)
+        country = home_country(self.hass)
+        if error := home_scope_error(self.hass, data):
+            errors["base"] = error
+        elif user_input is not None:
+            resolved = {**data, CONF_GPS_LOC: gps}
+            if err := await self._async_validate_scope(resolved):
+                errors["base"] = err
+            elif (home_gps(self.hass), home_country(self.hass)) != (gps, country):
+                errors["base"] = "home_location_changed"
+            else:
+                stored = {**home_reference(self.hass, data), CONF_USE_HOME: True}
+                if entry is not None:
+                    return await self._async_update_scoped_entry(entry, stored)
+                return await self._async_create_scoped_entry(stored)
+        return self.async_show_form(
+            step_id=step_id, data_schema=vol.Schema({}), errors=errors
+        )
 
     async def _async_user_agent(self) -> str:
         """The User-Agent the coordinator sends, for requests made from a flow."""
@@ -245,13 +275,7 @@ def _home_gps(hass: HomeAssistant) -> str | None:
     format matches what ``_validate_gps`` emits, so a prefilled value the user
     accepts unchanged round-trips to itself and keys the same scope.
     """
-    lat = hass.config.latitude
-    lon = hass.config.longitude
-    if not lat and not lon:
-        return None
-    if lat == HA_ONBOARDING_LATITUDE and lon == HA_ONBOARDING_LONGITUDE:
-        return None
-    return f"{lat},{lon}"
+    return home_gps(hass)
 
 
 def _gps_schema(default: str | None = None) -> vol.Schema:
@@ -292,12 +316,16 @@ def _compute_device_title(data: dict[str, Any]) -> str:
     if data[CONF_PROVIDER] == "wmo":
         source_id = data.get(CONF_SOURCE_ID, "unknown")
         source_name = WMO_SOURCE_NAMES.get(source_id, source_id)
-        if CONF_GPS_LOC in data:
+        if data.get(CONF_USE_HOME):
+            location = f"{source_name} (Home Assistant home)"
+        elif CONF_GPS_LOC in data:
             location = f"{source_name} (fixed location)"
         elif CONF_TRACKER_ENTITY in data:
             location = f"{source_name} (mobile location)"
         else:
             location = source_name
+    elif data.get(CONF_USE_HOME):
+        location = "Home Assistant home"
     elif data[CONF_PROVIDER] == "gdacs":
         # "Global" is a real scope here, not a missing one — the GDACS index is
         # worldwide, so an entry with no location filter is fully configured

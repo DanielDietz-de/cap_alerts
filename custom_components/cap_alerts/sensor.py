@@ -184,7 +184,11 @@ class _CAPAlertsEntity(CoordinatorEntity[AlertsDataUpdateCoordinator], SensorEnt
         data would otherwise pass through ``unknown`` (or a count of 0) on the
         way to its real state, a change a state automation could act on.
         """
-        return super().available and self.coordinator.data is not None
+        return (
+            super().available
+            and self.coordinator.data is not None
+            and self.coordinator.home_scope_current
+        )
 
 
 class CountSensor(_CAPAlertsEntity):

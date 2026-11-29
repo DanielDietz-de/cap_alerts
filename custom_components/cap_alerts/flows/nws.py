@@ -46,7 +46,13 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
             # "user" is the back edge: a menu option's id dispatches to
             # ``async_step_<id>``, and nothing requires it to point forward
             # (issue #140). Last, so forward actions keep the prominent slots.
-            menu_options=["nws_zone", "nws_gps_loc", "nws_gps_tracker", "user"],
+            menu_options=[
+                "nws_home",
+                "nws_zone",
+                "nws_gps_loc",
+                "nws_gps_tracker",
+                "user",
+            ],
         )
 
     async def async_step_nws_zone(
@@ -68,6 +74,14 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
             step_id="nws_zone",
             data_schema=vol.Schema({vol.Required(CONF_ZONE_ID): str}),
             errors=errors,
+        )
+
+    async def async_step_nws_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "nws_home", {CONF_PROVIDER: "nws"}, user_input
         )
 
     async def async_step_nws_gps_loc(
@@ -117,6 +131,7 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="reconfigure_nws",
             menu_options=[
+                "reconfigure_nws_home",
                 "reconfigure_nws_zone",
                 "reconfigure_nws_gps_loc",
                 "reconfigure_nws_gps_tracker",
@@ -150,6 +165,17 @@ class NWSFlowMixin(ScopedEntryFlowMixin):
                 }
             ),
             errors=errors,
+        )
+
+    async def async_step_reconfigure_nws_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Reconfigure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "reconfigure_nws_home",
+            {CONF_PROVIDER: "nws"},
+            user_input,
+            self._get_reconfigure_entry(),
         )
 
     async def async_step_reconfigure_nws_gps_loc(

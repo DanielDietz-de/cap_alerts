@@ -243,6 +243,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="wmo_filter",
             menu_options=[
+                "wmo_home",
                 "wmo_country_wide",
                 "wmo_gps_loc",
                 "wmo_gps_tracker",
@@ -258,6 +259,16 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
         source_id = getattr(self, "_wmo_source_id", "")
         data = {CONF_PROVIDER: "wmo", CONF_SOURCE_ID: source_id}
         return await self._async_create_scoped_entry(data)
+
+    async def async_step_wmo_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "wmo_home",
+            {CONF_PROVIDER: "wmo", CONF_SOURCE_ID: getattr(self, "_wmo_source_id", "")},
+            user_input,
+        )
 
     async def async_step_wmo_gps_loc(
         self, user_input: dict[str, Any] | None = None
@@ -391,6 +402,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="reconfigure_wmo_filter",
             menu_options=[
+                "reconfigure_wmo_home",
                 "reconfigure_wmo_country_wide",
                 "reconfigure_wmo_gps_loc",
                 "reconfigure_wmo_gps_tracker",
@@ -407,6 +419,17 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
         source_id = getattr(self, "_wmo_source_id", "")
         new_data = {CONF_PROVIDER: "wmo", CONF_SOURCE_ID: source_id}
         return await self._async_update_scoped_entry(entry, new_data)
+
+    async def async_step_reconfigure_wmo_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Reconfigure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "reconfigure_wmo_home",
+            {CONF_PROVIDER: "wmo", CONF_SOURCE_ID: getattr(self, "_wmo_source_id", "")},
+            user_input,
+            self._get_reconfigure_entry(),
+        )
 
     async def async_step_reconfigure_wmo_gps_loc(
         self, user_input: dict[str, Any] | None = None

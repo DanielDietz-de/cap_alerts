@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CoreState, Event, HomeAssistant, callback
 
 from .const import (
@@ -39,6 +39,7 @@ from .const import (
     CONF_PROVIDER,
     CONF_TIMEOUT,
     CONF_TRACKER_ENTITY,
+    CONF_USE_HOME,
     DEFAULT_TIMEOUT,
     DOMAIN,
     LOCATION_PROVIDER,
@@ -168,6 +169,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: CAPAlertsConfigEntry) ->
     entry.async_on_unload(
         hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, _async_save_on_stop)
     )
+    if entry.data.get(CONF_USE_HOME):
+        entry.async_on_unload(
+            hass.bus.async_listen(
+                EVENT_CORE_CONFIG_UPDATE, coordinator.async_home_config_changed
+            )
+        )
+        # Cover a move during initial setup before the listener was attached.
+        coordinator.async_home_config_changed(None)
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
 

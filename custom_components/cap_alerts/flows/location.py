@@ -16,6 +16,7 @@ from ..const import (
     CONF_LOCATION_NAME,
     CONF_LOCATION_SOURCES,
     CONF_PROVIDER,
+    CONF_USE_HOME,
     LOCATION_PROVIDER,
 )
 from ..location import MAX_SOURCES, configured_sources, source_fingerprint
@@ -63,6 +64,8 @@ class LocationFlowMixin(ScopedEntryFlowMixin):
                 or not all(i in available for i in ids)
             ):
                 errors["base"] = "invalid_location_sources"
+            elif len({bool(available[i].data.get(CONF_USE_HOME)) for i in ids}) > 1:
+                errors["base"] = "mixed_location_scopes"
             else:
                 data = {
                     CONF_PROVIDER: LOCATION_PROVIDER,

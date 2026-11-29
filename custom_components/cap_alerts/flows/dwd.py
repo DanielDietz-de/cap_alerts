@@ -25,7 +25,15 @@ class DWDFlowMixin(ScopedEntryFlowMixin):
     ) -> ConfigFlowResult:
         """Offer fixed-coordinate and warning-cell configuration modes."""
         return self.async_show_menu(
-            step_id="dwd", menu_options=["dwd_gps_loc", "dwd_cell", "user"]
+            step_id="dwd", menu_options=["dwd_home", "dwd_gps_loc", "dwd_cell", "user"]
+        )
+
+    async def async_step_dwd_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "dwd_home", {CONF_PROVIDER: "dwd"}, user_input
         )
 
     async def async_step_dwd_gps_loc(
@@ -71,10 +79,22 @@ class DWDFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="reconfigure_dwd",
             menu_options=[
+                "reconfigure_dwd_home",
                 "reconfigure_dwd_gps_loc",
                 "reconfigure_dwd_cell",
                 "reconfigure",
             ],
+        )
+
+    async def async_step_reconfigure_dwd_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Reconfigure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "reconfigure_dwd_home",
+            {CONF_PROVIDER: "dwd"},
+            user_input,
+            self._get_reconfigure_entry(),
         )
 
     async def async_step_reconfigure_dwd_gps_loc(

@@ -15,6 +15,7 @@
       "nws": {
         "title": "NWS 位置类型",
         "menu_options": {
+          "nws_home": "Home Assistant 家庭位置（推荐）",
           "nws_zone": "区域 ID",
           "nws_gps_loc": "GPS 坐标",
           "nws_gps_tracker": "GPS 追踪器实体",
@@ -48,6 +49,7 @@
       "eccc": {
         "title": "ECCC 位置类型",
         "menu_options": {
+          "eccc_home": "Home Assistant 家庭位置（推荐）",
           "eccc_province": "省份",
           "eccc_gps_loc": "GPS 坐标",
           "eccc_gps_tracker": "GPS 追踪器实体",
@@ -99,6 +101,7 @@
       "meteoalarm_filter": {
         "title": "MeteoAlarm 位置过滤器",
         "menu_options": {
+          "meteoalarm_home": "Home Assistant 家庭位置（推荐）",
           "meteoalarm_country_only": "全国范围",
           "meteoalarm_gps_polygon": "GPS 坐标",
           "meteoalarm_gps_tracker": "GPS 追踪器实体",
@@ -155,6 +158,7 @@
       "wmo_filter": {
         "title": "WMO 位置过滤器",
         "menu_options": {
+          "wmo_home": "Home Assistant 家庭位置（推荐）",
           "wmo_country_wide": "所有警报（全国范围）",
           "wmo_gps_loc": "GPS 坐标",
           "wmo_gps_tracker": "GPS 追踪器实体",
@@ -191,6 +195,7 @@
       "reconfigure_nws": {
         "title": "NWS 位置类型",
         "menu_options": {
+          "reconfigure_nws_home": "Home Assistant 家庭位置（推荐）",
           "reconfigure_nws_zone": "区域 ID",
           "reconfigure_nws_gps_loc": "GPS 坐标",
           "reconfigure_nws_gps_tracker": "GPS 追踪器实体",
@@ -224,6 +229,7 @@
       "reconfigure_eccc": {
         "title": "ECCC 位置类型",
         "menu_options": {
+          "reconfigure_eccc_home": "Home Assistant 家庭位置（推荐）",
           "reconfigure_eccc_province": "省份",
           "reconfigure_eccc_gps_loc": "GPS 坐标",
           "reconfigure_eccc_gps_tracker": "GPS 追踪器实体",
@@ -275,6 +281,7 @@
       "reconfigure_meteoalarm_filter": {
         "title": "MeteoAlarm 位置过滤器",
         "menu_options": {
+          "reconfigure_meteoalarm_home": "Home Assistant 家庭位置（推荐）",
           "reconfigure_meteoalarm_country_only": "全国范围",
           "reconfigure_meteoalarm_gps_polygon": "GPS 坐标",
           "reconfigure_meteoalarm_gps_tracker": "GPS 追踪器实体",
@@ -331,6 +338,7 @@
       "reconfigure_wmo_filter": {
         "title": "WMO 位置过滤器",
         "menu_options": {
+          "reconfigure_wmo_home": "Home Assistant 家庭位置（推荐）",
           "reconfigure_wmo_country_wide": "所有警报（全国范围）",
           "reconfigure_wmo_gps_loc": "GPS 坐标",
           "reconfigure_wmo_gps_tracker": "GPS 追踪器实体",
@@ -374,6 +382,7 @@
       "dwd": {
         "title": "DWD 预警区域",
         "menu_options": {
+          "dwd_home": "Home Assistant 家庭位置（推荐）",
           "dwd_gps_loc": "固定 GPS 坐标",
           "dwd_cell": "预警区域编号",
           "user": "返回数据源列表"
@@ -400,6 +409,7 @@
       "reconfigure_dwd": {
         "title": "DWD 预警区域",
         "menu_options": {
+          "reconfigure_dwd_home": "Home Assistant 家庭位置（推荐）",
           "reconfigure_dwd_gps_loc": "固定 GPS 坐标",
           "reconfigure_dwd_cell": "预警区域编号",
           "reconfigure": "返回数据源列表"
@@ -438,6 +448,128 @@
           "location_name": "Location name",
           "location_sources": "Required source entries"
         }
+      },
+      "bbk_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "reconfigure_bbk_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "dwd_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "reconfigure_dwd_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "eccc_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "reconfigure_eccc_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "gdacs_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "reconfigure_gdacs_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "geosphere_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "reconfigure_geosphere_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "meteoalarm_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "reconfigure_meteoalarm_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "nws_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "reconfigure_nws_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "wmo_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "reconfigure_wmo_home": {
+        "title": "使用 Home Assistant 家庭位置",
+        "description": "使用已配置的家庭位置，不需要再次输入坐标。家庭位置更改后会重新验证该警报来源。"
+      },
+      "bbk": {
+        "title": "德国民防警报位置",
+        "menu_options": {
+          "bbk_home": "Home Assistant 家庭位置（推荐）",
+          "bbk_region": "地区（官方地区代码）",
+          "bbk_gps_loc": "GPS 坐标",
+          "bbk_gps_tracker": "GPS 跟踪实体",
+          "user": "返回"
+        }
+      },
+      "reconfigure_bbk": {
+        "title": "德国民防警报位置",
+        "menu_options": {
+          "reconfigure_bbk_home": "Home Assistant 家庭位置（推荐）",
+          "reconfigure_bbk_region": "地区（官方地区代码）",
+          "reconfigure_bbk_gps_loc": "GPS 坐标",
+          "reconfigure_bbk_gps_tracker": "GPS 跟踪实体",
+          "reconfigure": "返回"
+        }
+      },
+      "gdacs": {
+        "title": "全球灾害警报位置",
+        "menu_options": {
+          "gdacs_home": "Home Assistant 家庭位置（推荐）",
+          "gdacs_global": "全球",
+          "gdacs_gps_loc": "GPS 坐标",
+          "gdacs_gps_tracker": "GPS 跟踪实体",
+          "user": "返回"
+        }
+      },
+      "reconfigure_gdacs": {
+        "title": "全球灾害警报位置",
+        "menu_options": {
+          "reconfigure_gdacs_home": "Home Assistant 家庭位置（推荐）",
+          "reconfigure_gdacs_global": "全球",
+          "reconfigure_gdacs_gps_loc": "GPS 坐标",
+          "reconfigure_gdacs_gps_tracker": "GPS 跟踪实体",
+          "reconfigure": "返回"
+        }
+      },
+      "geosphere": {
+        "title": "奥地利气象警报位置",
+        "menu_options": {
+          "geosphere_home": "Home Assistant 家庭位置（推荐）",
+          "geosphere_gps_loc": "GPS 坐标",
+          "geosphere_gps_tracker": "GPS 跟踪实体",
+          "user": "返回"
+        }
+      },
+      "reconfigure_geosphere": {
+        "title": "奥地利气象警报位置",
+        "menu_options": {
+          "reconfigure_geosphere_home": "Home Assistant 家庭位置（推荐）",
+          "reconfigure_geosphere_gps_loc": "GPS 坐标",
+          "reconfigure_geosphere_gps_tracker": "GPS 跟踪实体",
+          "reconfigure": "返回"
+        }
       }
     },
     "error": {
@@ -451,7 +583,11 @@
       "no_regions_selected": "请至少选择一个区域。",
       "invalid_geocode_prefix": "区域代码前缀无效。请输入以逗号分隔的代码列表，仅可包含字母、数字以及 : _ . - （每个最多 32 个字符）。",
       "dwd_unknown_location": "DWD 未找到此位置的预警区域。",
-      "invalid_location_sources": "Choose a name and at least one valid fixed source (maximum 12)."
+      "invalid_location_sources": "Choose a name and at least one valid fixed source (maximum 12).",
+      "home_location_unavailable": "Home Assistant 家庭位置未配置或无效。请先在系统设置中设置有效位置。",
+      "home_location_changed": "验证期间家庭位置发生变化，请重试。",
+      "mixed_location_scopes": "请勿将自动跟随家庭位置的来源与固定位置来源混合。",
+      "home_location_country_mismatch": "家庭位置的国家与所选警报来源不匹配。请选择适合该国家的来源并重新确认。"
     },
     "abort": {
       "reconfigure_successful": "配置更新成功。",

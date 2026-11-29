@@ -11,7 +11,11 @@ connects only to public addresses. A failed TCP or TLS attempt is bounded
 and falls back to remaining validated addresses using the original hostname
 and TLS verification; no private address or insecure fallback is attempted.
 
-Home Assistant stores selected source scopes locally. Some providers need a
+Home Assistant stores selected source scopes locally. The home-reference mode
+stores a reference and, where available for country-dependent feeds, the
+confirmed system country, not a second copy of the GPS coordinates. Resolve
+the point from HA at runtime; existing providers receive only the point they
+need. No additional reverse-geocoding service or mobile device is consulted. Some providers need a
 position in the request (DWD WFS, NWS point queries, GeoSphere); use a warning
 cell or regional selector where available to avoid sending precise coordinates.
 DWD refreshes its official cell resolution at setup and daily. No location is

@@ -2,8 +2,8 @@
 
 ## Supported release
 
-Version 2026.11.1 is the first fork release on the Home Assistant 2026.11
-train. The minimum HA version is defined in `hacs.json`; the exact reference
+Version 2026.11.1 was the first fork release on the Home Assistant 2026.11
+train. Version 2026.11.2 adds automatic home references. The minimum HA version is defined in `hacs.json`; the exact reference
 Core and test Core versions are in `requirements_smoke.txt` and
 `requirements_test.txt`. Releases are published only through the gated
 [release procedure](fork-release-policy.md), never by a branch hash.
@@ -35,14 +35,16 @@ runtime code. See [events](events.md) for lifecycle and triggers.
 ## Install, configure, verify
 
 1. Back up the existing HA configuration and installed integration version.
-   Add this fork as a custom Integration repository in HACS, choose the named
-   release and install it. For manual installation, extract the release ZIP
+   Add `https://github.com/DanielDietz-de/cap_alerts` as a custom Integration
+   repository in the native Marketplace or HACS, choose the named release
+   and install it. For manual installation, extract the release ZIP
    into `custom_components/cap_alerts` (the archive root is the integration).
    Do not combine old and new files. Restart HA through its normal controls.
-2. In Devices & services, add CAP Alerts twice for Germany: direct DWD with a
-   fixed GPS position or official warning-cell ID; BBK with the same location
-   or verified district. No tracking entity is required. Add Location status
-   and explicitly select both entries. Keep the BBK DWD relay enabled until
+2. In Devices & services, add CAP Alerts twice for Germany: direct DWD and
+   BBK. Select **Home Assistant home location (recommended)** for both and
+   confirm, or use independently fixed scopes for both. No tracking entity
+   is required. Add Location status and explicitly select both entries.
+   See [home location](home-location.md) for reconfiguration and relocation. Keep the BBK DWD relay enabled until
    equivalent DWD coverage is established; disable it only by operator choice.
 3. Check both source health entities, actual successful poll timestamps and
    the aggregate's coverage. A fresh complete zero is meaningful; unavailable

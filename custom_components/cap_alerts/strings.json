@@ -20,6 +20,7 @@
       "nws": {
         "title": "NWS Location Type",
         "menu_options": {
+          "nws_home": "Home Assistant home location (recommended)",
           "nws_zone": "Zone ID",
           "nws_gps_loc": "GPS Coordinates",
           "nws_gps_tracker": "GPS Tracker Entity",
@@ -53,6 +54,7 @@
       "eccc": {
         "title": "ECCC Location Type",
         "menu_options": {
+          "eccc_home": "Home Assistant home location (recommended)",
           "eccc_province": "Province",
           "eccc_gps_loc": "GPS Coordinates",
           "eccc_gps_tracker": "GPS Tracker Entity",
@@ -104,6 +106,7 @@
       "meteoalarm_filter": {
         "title": "MeteoAlarm Location Filter",
         "menu_options": {
+          "meteoalarm_home": "Home Assistant home location (recommended)",
           "meteoalarm_country_only": "Country-wide",
           "meteoalarm_gps_polygon": "GPS Coordinates",
           "meteoalarm_gps_tracker": "GPS Tracker Entity",
@@ -160,6 +163,7 @@
       "wmo_filter": {
         "title": "WMO Location Filter",
         "menu_options": {
+          "wmo_home": "Home Assistant home location (recommended)",
           "wmo_country_wide": "All alerts (country-wide)",
           "wmo_gps_loc": "GPS Coordinates",
           "wmo_gps_tracker": "GPS Tracker Entity",
@@ -185,6 +189,7 @@
       "gdacs": {
         "title": "GDACS Location Scope",
         "menu_options": {
+          "gdacs_home": "Home Assistant home location (recommended)",
           "gdacs_global": "All alerts (worldwide)",
           "gdacs_gps_loc": "GPS Coordinates",
           "gdacs_gps_tracker": "GPS Tracker Entity",
@@ -209,6 +214,7 @@
       "bbk": {
         "title": "BBK Location Scope",
         "menu_options": {
+          "bbk_home": "Home Assistant home location (recommended)",
           "bbk_region": "District (Regionalschlüssel)",
           "bbk_gps_loc": "GPS Coordinates",
           "bbk_gps_tracker": "GPS Tracker Entity",
@@ -258,6 +264,7 @@
       "geosphere": {
         "title": "GeoSphere Austria Location Scope",
         "menu_options": {
+          "geosphere_home": "Home Assistant home location (recommended)",
           "geosphere_gps_loc": "GPS Coordinates",
           "geosphere_gps_tracker": "GPS Tracker Entity",
           "user": "Back to provider list"
@@ -316,6 +323,7 @@
       "reconfigure_nws": {
         "title": "NWS Location Type",
         "menu_options": {
+          "reconfigure_nws_home": "Home Assistant home location (recommended)",
           "reconfigure_nws_zone": "Zone ID",
           "reconfigure_nws_gps_loc": "GPS Coordinates",
           "reconfigure_nws_gps_tracker": "GPS Tracker Entity",
@@ -349,6 +357,7 @@
       "reconfigure_eccc": {
         "title": "ECCC Location Type",
         "menu_options": {
+          "reconfigure_eccc_home": "Home Assistant home location (recommended)",
           "reconfigure_eccc_province": "Province",
           "reconfigure_eccc_gps_loc": "GPS Coordinates",
           "reconfigure_eccc_gps_tracker": "GPS Tracker Entity",
@@ -400,6 +409,7 @@
       "reconfigure_meteoalarm_filter": {
         "title": "MeteoAlarm Location Filter",
         "menu_options": {
+          "reconfigure_meteoalarm_home": "Home Assistant home location (recommended)",
           "reconfigure_meteoalarm_country_only": "Country-wide",
           "reconfigure_meteoalarm_gps_polygon": "GPS Coordinates",
           "reconfigure_meteoalarm_gps_tracker": "GPS Tracker Entity",
@@ -456,6 +466,7 @@
       "reconfigure_wmo_filter": {
         "title": "WMO Location Filter",
         "menu_options": {
+          "reconfigure_wmo_home": "Home Assistant home location (recommended)",
           "reconfigure_wmo_country_wide": "All alerts (country-wide)",
           "reconfigure_wmo_gps_loc": "GPS Coordinates",
           "reconfigure_wmo_gps_tracker": "GPS Tracker Entity",
@@ -490,6 +501,7 @@
       "reconfigure_gdacs": {
         "title": "GDACS Location Scope",
         "menu_options": {
+          "reconfigure_gdacs_home": "Home Assistant home location (recommended)",
           "reconfigure_gdacs_global": "All alerts (worldwide)",
           "reconfigure_gdacs_gps_loc": "GPS Coordinates",
           "reconfigure_gdacs_gps_tracker": "GPS Tracker Entity",
@@ -514,6 +526,7 @@
       "reconfigure_bbk": {
         "title": "BBK Location Scope",
         "menu_options": {
+          "reconfigure_bbk_home": "Home Assistant home location (recommended)",
           "reconfigure_bbk_region": "District (Regionalschlüssel)",
           "reconfigure_bbk_gps_loc": "GPS Coordinates",
           "reconfigure_bbk_gps_tracker": "GPS Tracker Entity",
@@ -563,6 +576,7 @@
       "reconfigure_geosphere": {
         "title": "GeoSphere Austria Location Scope",
         "menu_options": {
+          "reconfigure_geosphere_home": "Home Assistant home location (recommended)",
           "reconfigure_geosphere_gps_loc": "GPS Coordinates",
           "reconfigure_geosphere_gps_tracker": "GPS Tracker Entity",
           "reconfigure": "Back to provider list"
@@ -614,6 +628,7 @@
       "dwd": {
         "title": "DWD warning location",
         "menu_options": {
+          "dwd_home": "Home Assistant home location (recommended)",
           "dwd_gps_loc": "Fixed GPS coordinates",
           "dwd_cell": "Warning cell ID",
           "user": "Back to provider list"
@@ -640,6 +655,7 @@
       "reconfigure_dwd": {
         "title": "DWD warning location",
         "menu_options": {
+          "reconfigure_dwd_home": "Home Assistant home location (recommended)",
           "reconfigure_dwd_gps_loc": "Fixed GPS coordinates",
           "reconfigure_dwd_cell": "Warning cell ID",
           "reconfigure": "Back to provider list"
@@ -678,6 +694,70 @@
           "location_name": "Location name",
           "location_sources": "Required source entries"
         }
+      },
+      "bbk_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "reconfigure_bbk_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "dwd_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "reconfigure_dwd_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "eccc_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "reconfigure_eccc_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "gdacs_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "reconfigure_gdacs_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "geosphere_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "reconfigure_geosphere_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "meteoalarm_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "reconfigure_meteoalarm_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "nws_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "reconfigure_nws_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "wmo_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
+      },
+      "reconfigure_wmo_home": {
+        "title": "Use the Home Assistant home location",
+        "description": "Use the location already configured in Home Assistant. No coordinate entry is required. If the home location changes, this warning source is revalidated. For country or authority feeds, the selected feed remains unchanged."
       }
     },
     "error": {
@@ -698,7 +778,11 @@
       "unknown_wmo_source": "The WMO registry has no source under this ID, and the mirror does not serve one either. Pick one from the list, or check the ID against severeweather.wmo.int.",
       "unknown_zone": "No such NWS zone. The format is right, but the National Weather Service does not publish a zone with that ID — check it at weather.gov/zones.",
       "dwd_unknown_location": "DWD could not find a warning cell for this location.",
-      "invalid_location_sources": "Choose a name and at least one valid fixed source (maximum 12)."
+      "invalid_location_sources": "Choose a name and at least one valid fixed source (maximum 12).",
+      "home_location_unavailable": "Home Assistant has no valid home location. Set it in Settings first.",
+      "home_location_changed": "The home location changed during validation. Please confirm again.",
+      "mixed_location_scopes": "Select either only home-following sources or only fixed-location sources.",
+      "home_location_country_mismatch": "The configured home country does not match the selected or previously confirmed source. Choose the correct provider or country and confirm again."
     },
     "abort": {
       "already_configured": "This location is already set up. Reconfigure the existing entry instead of adding a second one for the same scope.",

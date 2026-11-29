@@ -42,6 +42,9 @@ holds the field evidence behind it, one page per finding.
 | **TWC** | U.S. Tsunami Warning Centers (NTWC Palmer, PTWC Honolulu) | Tsunami warnings, advisories, watches and information statements for Alaska, BC and the U.S. West Coast; the U.S. East and Gulf coasts; Hawaii; Guam and the Northern Marianas; American Samoa; Puerto Rico and the U.S. Virgin Islands | Region |
 
 GPS and tracker modes keep only alerts whose affected area contains the point.
+All eight GPS-capable providers also offer a recommended
+**Home Assistant home location** choice. See [home location](docs/home-location.md)
+for automatic scope changes and country validation.
 GeoSphere resolves the point to its municipality itself, and the alert's
 polygon is that municipality.
 The Australian feeds have no GPS mode: most of their alerts are a location
@@ -67,10 +70,11 @@ See [privacy](docs/privacy.md), [security](SECURITY.md), and the
 
 ## Direct DWD warnings (Germany)
 
-Select **DWD (Germany)** in the CAP Alerts provider menu. For a fixed home
-location, select **Fixed GPS coordinates**. The Home Assistant latitude and
-longitude are prefilled; they are used only to resolve the official DWD
-warning cell at setup and once per provider runtime, not to follow a phone.
+Select **DWD (Germany)** in the CAP Alerts provider menu. Choose
+**Home Assistant home location (recommended)** to follow the configured
+system home without typing coordinates. **Fixed GPS coordinates** remains
+available for a separate, manually configured point. Coordinates are used
+only to resolve the official DWD warning cell, not to follow a phone.
 Alternatively select **Warning cell ID** and enter a nine-digit DWD
 WARNCELLID. District IDs use the district status feed; the other supported
 cells use the municipal status feed. A point outside the municipal warning
@@ -103,8 +107,8 @@ Releases of this fork use **YYYY.M.PATCH**, aligned with the reference
 Home Assistant Core release family; PATCH is the fork's own sequential
 release number, not the Home Assistant patch. The first release is
 `2026.11.1` (reference Core 2026.11.3, minimum Core 2026.11.3).
-Marketplace/HACS installs the named GitHub release `v2026.11.1` and its
-`cap_alerts.zip` asset; the default branch is hidden. See
+The home-location update is version `2026.11.2`. Marketplace/HACS installs a
+named release and its `cap_alerts.zip` asset; the default branch is hidden. See
 [Release policy](docs/fork-release-policy.md).
 
 ## Limits
@@ -130,15 +134,14 @@ second one, and a way to automate on it.
 
 Requires Home Assistant 2026.11.3 or newer.
 
-**HACS or the Marketplace.** CAP Alerts is in the HACS default store. From
-Home Assistant 2026.11 that store is built in as the Marketplace, so on
-either one search for **CAP Alerts**, install it, and restart Home Assistant.
-The badge opens it directly:
+**Native Marketplace or HACS.** Add this fork as a custom repository with
+category Integration: `https://github.com/DanielDietz-de/cap_alerts`. Select
+its named release and restart Home Assistant. The default store listing for
+CAP Alerts may point to the upstream repository; it is not the fork release.
+Do not install the upstream and fork together: they share one integration
+domain and filesystem path. Verify the repository owner and release version.
 
-[![Open CAP Alerts in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DanielDietz-de&repository=cap_alerts&category=integration)
-
-Added it earlier as a custom repository? Nothing to change. Both pick up the
-store listing on their own and update it like any other store entry.
+[![Open fork in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DanielDietz-de&repository=cap_alerts&category=integration)
 
 One other repository, [twcau/CAP-au-for-home-assistant](https://github.com/twcau/CAP-au-for-home-assistant),
 ships the same `custom_components/cap_alerts/` folder. It is an unreleased
