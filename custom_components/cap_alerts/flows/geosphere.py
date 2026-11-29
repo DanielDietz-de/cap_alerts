@@ -69,7 +69,20 @@ class GeoSphereFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="geosphere",
             # "user" is the back edge (issue #140); see the NWS menu.
-            menu_options=["geosphere_gps_loc", "geosphere_gps_tracker", "user"],
+            menu_options=[
+                "geosphere_home",
+                "geosphere_gps_loc",
+                "geosphere_gps_tracker",
+                "user",
+            ],
+        )
+
+    async def async_step_geosphere_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "geosphere_home", {CONF_PROVIDER: "geosphere"}, user_input
         )
 
     async def async_step_geosphere_gps_loc(
@@ -117,10 +130,22 @@ class GeoSphereFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="reconfigure_geosphere",
             menu_options=[
+                "reconfigure_geosphere_home",
                 "reconfigure_geosphere_gps_loc",
                 "reconfigure_geosphere_gps_tracker",
                 "reconfigure",
             ],
+        )
+
+    async def async_step_reconfigure_geosphere_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Reconfigure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "reconfigure_geosphere_home",
+            {CONF_PROVIDER: "geosphere"},
+            user_input,
+            self._get_reconfigure_entry(),
         )
 
     async def async_step_reconfigure_geosphere_gps_loc(

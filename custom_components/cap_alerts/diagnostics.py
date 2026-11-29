@@ -74,6 +74,7 @@ from .const import (
     CONF_SOURCE_ID,
     CONF_TIMEOUT,
     CONF_TRACKER_ENTITY,
+    CONF_USE_HOME,
     CONF_ZONE_ID,
     DEFAULT_FEED_SOURCE,
     DEFAULT_TIMEOUT,
@@ -148,6 +149,7 @@ MAX_ALERT_ROWS = 25
 _SCOPE_KEYS: tuple[tuple[str, str], ...] = (
     (CONF_COUNTRY_ENTITY, "country_source"),
     (CONF_TRACKER_ENTITY, "tracker"),
+    (CONF_USE_HOME, "home"),
     (CONF_GPS_LOC, "gps"),
     (CONF_ZONE_ID, "zone"),
     (CONF_PROVINCE, "province"),

@@ -108,7 +108,13 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="bbk",
             # "user" is the back edge (issue #140); see the NWS menu.
-            menu_options=["bbk_region", "bbk_gps_loc", "bbk_gps_tracker", "user"],
+            menu_options=[
+                "bbk_home",
+                "bbk_region",
+                "bbk_gps_loc",
+                "bbk_gps_tracker",
+                "user",
+            ],
         )
 
     async def async_step_bbk_region(
@@ -130,6 +136,14 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
             step_id="bbk_region",
             data_schema=_region_schema(),
             errors=errors,
+        )
+
+    async def async_step_bbk_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "bbk_home", {CONF_PROVIDER: "bbk"}, user_input
         )
 
     async def async_step_bbk_gps_loc(
@@ -174,6 +188,7 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="reconfigure_bbk",
             menu_options=[
+                "reconfigure_bbk_home",
                 "reconfigure_bbk_region",
                 "reconfigure_bbk_gps_loc",
                 "reconfigure_bbk_gps_tracker",
@@ -201,6 +216,17 @@ class BBKFlowMixin(ScopedEntryFlowMixin):
             step_id="reconfigure_bbk_region",
             data_schema=_region_schema(entry.data.get(CONF_ZONE_ID) or None),
             errors=errors,
+        )
+
+    async def async_step_reconfigure_bbk_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Reconfigure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "reconfigure_bbk_home",
+            {CONF_PROVIDER: "bbk"},
+            user_input,
+            self._get_reconfigure_entry(),
         )
 
     async def async_step_reconfigure_bbk_gps_loc(

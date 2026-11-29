@@ -7,6 +7,14 @@ selection remain the source configuration; the aggregate never follows a
 device tracker. Selecting a source is an explicit operator assertion that its
 scope covers this location. Reconfiguration invalidates the stored scope
 fingerprint until the operator reselects the changed source.
+From 2026.11.2, all selected sources may explicitly follow the HA home.
+Do not mix home-following and independently fixed scopes in one aggregate:
+that group could otherwise cover different places after a relocation. An
+existing group whose source is explicitly reconfigured must be reselected
+because its stored scope fingerprint changed. An all-home group's membership
+remains stable on an ordinary home move. Until new coverage is verified,
+old-scope records and deadlines are excluded from the aggregate and summary.
+See [home location](home-location.md).
 
 One sensor is registered under the location device (translation key
 `location_status`). Its entity ID is assigned by Home Assistant and may be

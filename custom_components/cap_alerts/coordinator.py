@@ -32,17 +32,21 @@ from .const import (
     CONF_EXCLUDE_MARINE,
     CONF_GEOCODE_PREFIXES,
     CONF_GPS_LOC,
+    CONF_HOME_COUNTRY,
     CONF_LANGUAGE,
     CONF_PROVIDER,
     CONF_SCAN_INTERVAL,
     CONF_TIMEOUT,
     CONF_TRACKER_ENTITY,
+    CONF_USE_HOME,
+    CONFIG_FLOW_TIMEOUT,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_TIMEOUT,
     DOMAIN,
 )
 from .conventions import conventions_for, register_source
 from .geometry_store import GeometryStore
+from .home_location import home_country, home_gps, home_scope_error
 from .location import effective_options
 from .model import CAPAlert
 from .normalize import normalize_alerts
@@ -298,6 +302,12 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         # __init__._async_entry_updated), so this is what tells the update
         # listener that a rebuild is required rather than an in-place tweak.
         self._entry_data = dict(entry.data)
+        self._home_location = home_gps(hass) if entry.data.get(CONF_USE_HOME) else None
+        self._home_country = (
+            home_country(hass) if entry.data.get(CONF_USE_HOME) else None
+        )
+        self._home_scope_invalidated = False
+        self._home_scope_validated = False
         self.last_update_success_time: datetime | None = None
         self.last_poll_attempt: datetime | None = None
         self.last_partial_poll: datetime | None = None
@@ -426,6 +436,51 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         """Called by options update listener."""
         self._timeout = timeout
 
+    @property
+    def home_scope_current(self) -> bool:
+        """Whether this coordinator still represents the explicitly bound home."""
+        current = self.config_entry.data
+        original = getattr(self, "_entry_data", {})
+        if not (current.get(CONF_USE_HOME) or original.get(CONF_USE_HOME)):
+            return True
+        return (
+            dict(current) == original
+            and not self._home_scope_invalidated
+            and self._home_location is not None
+            and home_gps(self.hass) == self._home_location
+            and home_country(self.hass) == self._home_country
+            and home_scope_error(self.hass, current) is None
+        )
+
+    @callback
+    def async_home_config_changed(self, _event: object) -> None:
+        """Invalidate old coverage immediately and rebuild on a real home move."""
+        if self._home_scope_invalidated or (
+            home_gps(self.hass),
+            home_country(self.hass),
+        ) == (self._home_location, self._home_country):
+            return
+        self._home_scope_invalidated = True
+        self.async_update_listeners()
+        self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+
+    async def _async_validate_home(self, config: Mapping[str, Any]) -> None:
+        """Revalidate the pinned point with the provider before its first poll."""
+        if self._home_scope_validated:
+            return
+        try:
+            async with asyncio.timeout(CONFIG_FLOW_TIMEOUT):
+                error = await self._provider.async_validate_config(
+                    async_get_clientsession(self.hass, self._provider.name),
+                    config,
+                    user_agent=self._user_agent,
+                )
+        except (TimeoutError, aiohttp.ClientError, ValueError, ProviderError) as err:
+            raise ProviderError("Home location validation failed") from err
+        if error or not self.home_scope_current:
+            raise ProviderError("Home location validation failed")
+        self._home_scope_validated = True
+
     def _resolve_config(self) -> tuple[dict[str, Any], dict[str, Any]]:
         """Resolve config and options before passing to provider.
 
@@ -442,6 +497,14 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         )
         # The provider row: resolution runs before any sender is known.
         conventions = conventions_for(config.get(CONF_PROVIDER, ""))
+
+        # The coordinator pins the home for its lifetime. A change reloads it,
+        # so in-flight results and streaming state cannot cross scopes.
+        if not self.home_scope_current:
+            raise UpdateFailed("Home location is unavailable or changed")
+        if config.pop(CONF_USE_HOME, False):
+            config.pop(CONF_HOME_COUNTRY, None)
+            config[CONF_GPS_LOC] = self._home_location
 
         # Resolve tracker entity -> GPS coordinates. An unresolvable tracker
         # (missing state or no lat/lon) raises UpdateFailed so the entry goes
@@ -503,7 +566,9 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
                 CONF_BBK_INCLUDE_DWD, True
             )
         key = _scope_key(config, scope_options)
-        self._scope_changed = self._scope_key is not None and key != self._scope_key
+        self._scope_changed = (
+            self._scope_changed and bool(self.config_entry.data.get(CONF_USE_HOME))
+        ) or (self._scope_key is not None and key != self._scope_key)
         self._scope_key = key
 
         self._resolved_config = config
@@ -819,6 +884,8 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         # backfill, not the primary ingestion path (the ingest pushes as
         # documents arrive). It is still the fetch that drives availability.
         try:
+            if self.config_entry.data.get(CONF_USE_HOME):
+                await self._async_validate_home(config)
             if self._ingest is not None:
                 data = await self._ingest.async_backfill(config, options)
             else:
@@ -960,6 +1027,8 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         # cancelled/expired alerts — is handed to store.process so it can
         # fire incident_removed with the true terminal phase before
         # dropping them from the active set (RFC §2.3).
+        if not self.home_scope_current:
+            raise UpdateFailed("Home location changed during refresh")
         self._begin_cycle()
         entry_id = self.config_entry.entry_id
         alerts = normalize_alerts(alerts, entry_id)
@@ -993,6 +1062,9 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         # sibling entry on the same provider keeps its geometry.
         if not current_issues():
             await self._geometry_store.purge_missing(active_refs, prefix=f"{entry_id}:")
+        # Reject results for a previous home even if it moved during geometry I/O.
+        if not self.home_scope_current:
+            raise UpdateFailed("Home location changed during refresh")
         # Diff against previous poll — returns only active alerts.
         alerts = self._store.process(
             alerts,

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.11.2 (2026-11-29)
+
+### Added
+- Recommended Home Assistant home-location mode for all GPS-capable providers.
+- Persistent home references, explicit confirmation without coordinate entry,
+  setup and reconfiguration using existing provider validation.
+- Fail-closed home relocation: invalidate the old scope and reload the source
+  before presenting current coverage. Keep fixed/manual/tracker modes intact.
+
+
 ## 2026.11.1 (2026-11-29)
 
 - Add the versioned, permission-checked warning summary API and shared fixture.

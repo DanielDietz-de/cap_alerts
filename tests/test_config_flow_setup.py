@@ -91,15 +91,30 @@ async def test_user_step_lists_every_provider(hass, enable_custom_integrations):
 @pytest.mark.parametrize(
     ("provider", "options"),
     [
-        ("nws", ["nws_zone", "nws_gps_loc", "nws_gps_tracker", "user"]),
-        ("eccc", ["eccc_province", "eccc_gps_loc", "eccc_gps_tracker", "user"]),
+        ("nws", ["nws_home", "nws_zone", "nws_gps_loc", "nws_gps_tracker", "user"]),
+        (
+            "eccc",
+            ["eccc_home", "eccc_province", "eccc_gps_loc", "eccc_gps_tracker", "user"],
+        ),
         ("meteoalarm", ["meteoalarm_country", "meteoalarm_country_source", "user"]),
-        ("gdacs", ["gdacs_global", "gdacs_gps_loc", "gdacs_gps_tracker", "user"]),
-        ("bbk", ["bbk_region", "bbk_gps_loc", "bbk_gps_tracker", "user"]),
+        (
+            "gdacs",
+            [
+                "gdacs_home",
+                "gdacs_global",
+                "gdacs_gps_loc",
+                "gdacs_gps_tracker",
+                "user",
+            ],
+        ),
+        ("bbk", ["bbk_home", "bbk_region", "bbk_gps_loc", "bbk_gps_tracker", "user"]),
         ("au", ["au_state", "user"]),
-        ("geosphere", ["geosphere_gps_loc", "geosphere_gps_tracker", "user"]),
+        (
+            "geosphere",
+            ["geosphere_home", "geosphere_gps_loc", "geosphere_gps_tracker", "user"],
+        ),
         ("twc", ["twc_region", "user"]),
-        ("dwd", ["dwd_gps_loc", "dwd_cell", "user"]),
+        ("dwd", ["dwd_home", "dwd_gps_loc", "dwd_cell", "user"]),
     ],
 )
 @pytest.mark.asyncio
@@ -262,6 +277,7 @@ async def test_meteoalarm_country_leads_to_the_filter_menu(
     result = await _submit(hass, result, {CONF_COUNTRY: "FI"})
     assert result["type"] == "menu"
     assert result["menu_options"] == [
+        "meteoalarm_home",
         "meteoalarm_country_only",
         "meteoalarm_gps_polygon",
         "meteoalarm_gps_tracker",
@@ -484,6 +500,7 @@ async def test_wmo_filter_menu(hass, enable_custom_integrations):
     result = await _wmo_filter(hass)
     assert result["type"] == "menu"
     assert result["menu_options"] == [
+        "wmo_home",
         "wmo_country_wide",
         "wmo_gps_loc",
         "wmo_gps_tracker",

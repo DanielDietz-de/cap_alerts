@@ -232,6 +232,13 @@ class AlertProvider(Protocol):
 
 Providers are decoupled from HA internals. The coordinator resolves these **before** calling the provider:
 
+- **Home-reference mode** → stores `use_home_location` rather than a GPS
+  copy. The coordinator pins the validated HA home point for its lifetime;
+  the provider receives only the ordinary GPS scope. A core configuration
+  event changing the point or country invalidates old coverage and reloads
+  the entry. A result for the old point cannot reconcile into the new scope.
+  The existing provider validation and restore scope key govern the first
+  new fetch. See [home location](home-location.md).
 - **Tracker mode** → resolves `device_tracker` entity to lat/lon; provider sees `CONF_GPS_LOC` only.
 - **Country-source mode** → resolves a country entity's value to the source's country code through the row's `country_code` hook (MeteoAlarm's reads codes, ISO aliases and geocoder names).
 - **Language `"auto"`** → through the row's `resolve_language` hook: ECCC resolves to `en-CA` or `fr-CA`, MeteoAlarm to the two-letter prefix, WMO and BBK pass `hass.config.language` through verbatim. NWS, GDACS, AU and TWC declare no hook, take no language, and leave `auto` in place. GeoSphere declares no hook either and offers no `auto`: its option is `de` or `en`, defaulting to `de`.

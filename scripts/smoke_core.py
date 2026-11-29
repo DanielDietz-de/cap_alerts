@@ -41,6 +41,7 @@ async def run():
                             "latitude": 51.23,
                             "longitude": 6.78,
                             "time_zone": "Europe/Berlin",
+                            "country": "DE",
                         },
                         "http": {"server_host": "127.0.0.1", "server_port": port},
                     },
@@ -56,12 +57,16 @@ async def run():
             )
             model = importlib.import_module("custom_components.cap_alerts.model")
 
+            validated = []
+            fetched = []
+
             async def validate(self, *args, **kwargs):
-                return None
+                validated.append((self.name, args[1].get("gps_loc")))
 
             warning = True
 
             async def fetch(self, *args, **kwargs):
+                fetched.append((self.name, args[1].get("gps_loc")))
                 if not warning:
                     return []
                 return [
@@ -85,13 +90,11 @@ async def run():
                 r = await hass.config_entries.flow.async_init(
                     "cap_alerts", context={"source": "user"}
                 )
-                for step in ("dwd", "dwd_gps_loc"):
+                for step in ("dwd", "dwd_home"):
                     r = await hass.config_entries.flow.async_configure(
                         r["flow_id"], {"next_step_id": step}
                     )
-                r = await hass.config_entries.flow.async_configure(
-                    r["flow_id"], {"gps_loc": "51.23,6.78"}
-                )
+                r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
                 assert r["type"] == "create_entry", r
                 await hass.async_block_till_done()
                 entry = hass.config_entries.async_entries("cap_alerts")[0]
@@ -107,6 +110,9 @@ async def run():
                     flush=True,
                 )
                 assert entry.state is ConfigEntryState.LOADED, entry.state
+                assert entry.data.get("use_home_location") is True
+                assert "gps_loc" not in entry.data
+                assert ("dwd", "51.23,6.78") in fetched
                 assert any(
                     s.entity_id.endswith("_alert_count") and s.state == "1"
                     for s in hass.states.async_all()
@@ -120,6 +126,7 @@ async def run():
                 partial = False
 
                 async def fetch_bbk(self, *args, **kwargs):
+                    fetched.append((self.name, args[1].get("gps_loc")))
                     if partial:
                         quality.mark_incomplete("index:mowas")
                     return []
@@ -131,13 +138,11 @@ async def run():
                     r = await hass.config_entries.flow.async_init(
                         "cap_alerts", context={"source": "user"}
                     )
-                    for step in ("bbk", "bbk_region"):
+                    for step in ("bbk", "bbk_home"):
                         r = await hass.config_entries.flow.async_configure(
                             r["flow_id"], {"next_step_id": step}
                         )
-                    r = await hass.config_entries.flow.async_configure(
-                        r["flow_id"], {"zone_id": "051110000000"}
-                    )
+                    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
                     assert r["type"] == "create_entry", r
                     await hass.async_block_till_done()
                     b = r["result"]
@@ -189,6 +194,51 @@ async def run():
                     assert overlay().state == "clear", overlay()
                     print(
                         "PASS location aggregation, BBK partial outage, last-success clock and recovery",
+                        flush=True,
+                    )
+                    # A real core configuration event rebuilds both home sources,
+                    # while the configured location aggregate keeps its identity.
+                    warning = True
+                    await entry.runtime_data.async_refresh()
+                    await hass.async_block_till_done()
+                    assert overlay().state == "warning"
+                    old_dwd, old_bbk = entry.runtime_data, b.runtime_data
+                    warning = False
+                    partial = True
+                    await hass.config.async_update(latitude=51.24, longitude=6.79)
+                    await hass.async_block_till_done()
+                    assert entry.state is ConfigEntryState.LOADED, entry.state
+                    assert b.state is ConfigEntryState.LOADED, b.state
+                    assert (
+                        entry.runtime_data is not old_dwd
+                        and b.runtime_data is not old_bbk
+                    )
+                    assert (
+                        not old_dwd.home_scope_current
+                        and not old_bbk.home_scope_current
+                    )
+                    assert ("dwd", "51.24,6.79") in validated and (
+                        "bbk",
+                        "51.24,6.79",
+                    ) in validated
+                    assert ("dwd", "51.24,6.79") in fetched and (
+                        "bbk",
+                        "51.24,6.79",
+                    ) in fetched
+                    await entry.runtime_data.async_refresh()
+                    await b.runtime_data.async_refresh()
+                    await hass.async_block_till_done()
+                    assert overlay().state == "degraded", overlay()
+                    assert (
+                        not overlay().attributes["all_clear"]
+                        and overlay().attributes["active_count"] == 0
+                    )
+                    partial = False
+                    await b.runtime_data.async_refresh()
+                    await hass.async_block_till_done()
+                    assert overlay().state == "clear", overlay()
+                    print(
+                        "PASS actual HA home relocation, revalidation, stable group and partial recovery",
                         flush=True,
                     )
                     assert await hass.config_entries.async_unload(location.entry_id)

@@ -108,6 +108,7 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
         (
             "reconfigure_nws",
             [
+                "reconfigure_nws_home",
                 "reconfigure_nws_zone",
                 "reconfigure_nws_gps_loc",
                 "reconfigure_nws_gps_tracker",
@@ -117,6 +118,7 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
         (
             "reconfigure_eccc",
             [
+                "reconfigure_eccc_home",
                 "reconfigure_eccc_province",
                 "reconfigure_eccc_gps_loc",
                 "reconfigure_eccc_gps_tracker",
@@ -134,6 +136,7 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
         (
             "reconfigure_gdacs",
             [
+                "reconfigure_gdacs_home",
                 "reconfigure_gdacs_global",
                 "reconfigure_gdacs_gps_loc",
                 "reconfigure_gdacs_gps_tracker",
@@ -143,6 +146,7 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
         (
             "reconfigure_bbk",
             [
+                "reconfigure_bbk_home",
                 "reconfigure_bbk_region",
                 "reconfigure_bbk_gps_loc",
                 "reconfigure_bbk_gps_tracker",
@@ -153,6 +157,7 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
         (
             "reconfigure_geosphere",
             [
+                "reconfigure_geosphere_home",
                 "reconfigure_geosphere_gps_loc",
                 "reconfigure_geosphere_gps_tracker",
                 "reconfigure",
@@ -161,7 +166,12 @@ async def test_reconfigure_lists_every_provider(hass, enable_custom_integrations
         ("reconfigure_twc", ["reconfigure_twc_region", "reconfigure"]),
         (
             "reconfigure_dwd",
-            ["reconfigure_dwd_gps_loc", "reconfigure_dwd_cell", "reconfigure"],
+            [
+                "reconfigure_dwd_home",
+                "reconfigure_dwd_gps_loc",
+                "reconfigure_dwd_cell",
+                "reconfigure",
+            ],
         ),
     ],
 )
@@ -378,6 +388,7 @@ async def test_reconfigure_meteoalarm_country_defaults_to_the_stored_one(
     result = await _submit(hass, result, {CONF_COUNTRY: "AT"})
     assert result["type"] == "menu"
     assert result["menu_options"] == [
+        "reconfigure_meteoalarm_home",
         "reconfigure_meteoalarm_country_only",
         "reconfigure_meteoalarm_gps_polygon",
         "reconfigure_meteoalarm_gps_tracker",
@@ -636,6 +647,7 @@ async def test_reconfigure_wmo_country_wide_rewrites_the_entry(
     entry = _entry(hass, provider="wmo", source_id="cn-cma-xx", gps_loc="19.43,-99.13")
     result = await _wmo_filter(hass, entry)
     assert result["menu_options"] == [
+        "reconfigure_wmo_home",
         "reconfigure_wmo_country_wide",
         "reconfigure_wmo_gps_loc",
         "reconfigure_wmo_gps_tracker",

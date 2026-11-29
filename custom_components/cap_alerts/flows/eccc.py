@@ -66,7 +66,13 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="eccc",
             # "user" is the back edge (issue #140); see the NWS menu.
-            menu_options=["eccc_province", "eccc_gps_loc", "eccc_gps_tracker", "user"],
+            menu_options=[
+                "eccc_home",
+                "eccc_province",
+                "eccc_gps_loc",
+                "eccc_gps_tracker",
+                "user",
+            ],
         )
 
     async def async_step_eccc_province(
@@ -85,6 +91,14 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
             step_id="eccc_province",
             data_schema=vol.Schema({vol.Required(CONF_PROVINCE): str}),
             errors=errors,
+        )
+
+    async def async_step_eccc_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Configure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "eccc_home", {CONF_PROVIDER: "eccc"}, user_input
         )
 
     async def async_step_eccc_gps_loc(
@@ -129,6 +143,7 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
         return self.async_show_menu(
             step_id="reconfigure_eccc",
             menu_options=[
+                "reconfigure_eccc_home",
                 "reconfigure_eccc_province",
                 "reconfigure_eccc_gps_loc",
                 "reconfigure_eccc_gps_tracker",
@@ -159,6 +174,17 @@ class ECCCFlowMixin(ScopedEntryFlowMixin):
                 }
             ),
             errors=errors,
+        )
+
+    async def async_step_reconfigure_eccc_home(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Reconfigure this provider to follow the Home Assistant home."""
+        return await self._async_home_location_step(
+            "reconfigure_eccc_home",
+            {CONF_PROVIDER: "eccc"},
+            user_input,
+            self._get_reconfigure_entry(),
         )
 
     async def async_step_reconfigure_eccc_gps_loc(
