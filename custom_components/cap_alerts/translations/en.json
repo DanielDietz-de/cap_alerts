@@ -780,30 +780,42 @@
       },
       "weather_fusion": {
         "title": "Weather data and forecasts",
-        "description": "Combine current weather and forecasts into one Home Assistant weather entity for your home. Select Open-Meteo, DWD observations/radar via Bright Sky, existing weather entities or local sensors for the same location. This does not fetch official warnings. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky is supported for Germany. Reconfigure stationary sources after moving home.",
+        "description": "Combine current weather and forecasts for your Home Assistant home. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky supports Germany. This hub does not fetch official warnings.\n\n**Optional sources:** Only compatible, enabled entities are offered. The moon phase is calculated locally by default; a native Moon sensor is optional. For precipitation type, install [DWD Precipitation]({dwd_precipitation_url}) for the same home, under its Home entry's options open **Advanced → Add technical details to the sensors** (formerly Extra state attributes) and wait for its Precipitation type now sensor to publish a valid source timestamp. If the field is missing, finish setup first and add the source later.\n\nTo change or add sources, open **Settings → Devices & services → CAP Alerts → CAP Weather Home → three-dot menu → Reconfigure**. Clear an optional selection to remove it. Saving also drops selections that are no longer compatible (e.g. deleted or disabled entities). Reconfigure stationary sources after moving home.",
         "data": {
           "open_meteo": "Use Open-Meteo (non-commercial API)",
           "weather_entities": "Native weather sources (priority order)",
-          "radar_type_entity": "DWD precipitation type sensor (requires Extra state attributes)",
-          "moon_entity": "Moon phase sensor",
-          "local_temperature_entity": "Local outdoor temperature sensor",
+          "radar_type_entity": "DWD precipitation type sensor (optional)",
+          "moon_entity": "Moon phase sensor (optional; local calculation by default)",
+          "local_temperature_entity": "Local outdoor temperature sensor (optional)",
           "open_model": "Open-Meteo model",
           "bright_sky": "DWD station data via Bright Sky",
           "bright_sky_radar": "DWD radar via Bright Sky"
+        },
+        "data_description": {
+          "weather_entities": "Choose compatible weather entities for this same home, in fallback priority order (up to four).",
+          "radar_type_entity": "Select Precipitation type now (HymecNG), not an accumulation or intensity sensor. In DWD Precipitation options enable Advanced → Add technical details to the sensors; a source_timestamp is required.",
+          "moon_entity": "Leave empty to calculate the moon phase locally; the native Moon integration is not required.",
+          "local_temperature_entity": "Select a real outdoor temperature sensor for the same location."
         }
       },
       "reconfigure_weather_fusion": {
         "title": "Reconfigure weather data and forecasts",
-        "description": "Combine current weather and forecasts into one Home Assistant weather entity for your home. Select Open-Meteo, DWD observations/radar via Bright Sky, existing weather entities or local sensors for the same location. This does not fetch official warnings. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky is supported for Germany. Reconfigure stationary sources after moving home.",
+        "description": "Combine current weather and forecasts for your Home Assistant home. Open-Meteo and Bright Sky send rounded home coordinates to their public APIs only when enabled. Bright Sky supports Germany. This hub does not fetch official warnings.\n\n**Optional sources:** Only compatible, enabled entities are offered. The moon phase is calculated locally by default; a native Moon sensor is optional. For precipitation type, install [DWD Precipitation]({dwd_precipitation_url}) for the same home, under its Home entry's options open **Advanced → Add technical details to the sensors** (formerly Extra state attributes) and wait for its Precipitation type now sensor to publish a valid source timestamp. If the field is missing, finish setup first and add the source later.\n\nTo change or add sources, open **Settings → Devices & services → CAP Alerts → CAP Weather Home → three-dot menu → Reconfigure**. Clear an optional selection to remove it. Saving also drops selections that are no longer compatible (e.g. deleted or disabled entities). Reconfigure stationary sources after moving home.",
         "data": {
           "open_meteo": "Use Open-Meteo (non-commercial API)",
           "weather_entities": "Native weather sources (priority order)",
-          "radar_type_entity": "DWD precipitation type sensor (requires Extra state attributes)",
-          "moon_entity": "Moon phase sensor",
-          "local_temperature_entity": "Local outdoor temperature sensor",
+          "radar_type_entity": "DWD precipitation type sensor (optional)",
+          "moon_entity": "Moon phase sensor (optional; local calculation by default)",
+          "local_temperature_entity": "Local outdoor temperature sensor (optional)",
           "open_model": "Open-Meteo model",
           "bright_sky": "DWD station data via Bright Sky",
           "bright_sky_radar": "DWD radar via Bright Sky"
+        },
+        "data_description": {
+          "weather_entities": "Choose compatible weather entities for this same home, in fallback priority order (up to four).",
+          "radar_type_entity": "Select Precipitation type now (HymecNG), not an accumulation or intensity sensor. In DWD Precipitation options enable Advanced → Add technical details to the sensors; a source_timestamp is required.",
+          "moon_entity": "Leave empty to calculate the moon phase locally; the native Moon integration is not required.",
+          "local_temperature_entity": "Select a real outdoor temperature sensor for the same location."
         }
       }
     },
@@ -831,7 +843,7 @@
       "mixed_location_scopes": "Select either only home-following sources or only fixed-location sources.",
       "home_location_country_mismatch": "The configured home country does not match the selected or previously confirmed source. Choose the correct provider or country and confirm again.",
       "invalid_weather_sources": "Select at least one valid weather source for the same location. Recursive CAP or unsupported entities are not permitted.",
-      "radar_timestamp_required": "Enable Extra state attributes in DWD Precipitation, wait for the precipitation-type sensor to publish source_timestamp, then select it again."
+      "radar_timestamp_required": "In DWD Precipitation, open the Home entry's options → Advanced → Add technical details to the sensors. Wait until Precipitation type now publishes source_timestamp, then select that sensor again."
     },
     "abort": {
       "already_configured": "This location is already set up. Reconfigure the existing entry instead of adding a second one for the same scope.",
@@ -875,7 +887,8 @@
       "invalid_geocode_prefix": "Invalid area code prefix. Use a comma-separated list of codes made up of letters, digits, and : _ . - (max 32 characters each)."
     },
     "abort": {
-      "location_reconfigure_only": "Use Reconfigure to change required sources."
+      "location_reconfigure_only": "Use Reconfigure to change required sources.",
+      "weather_reconfigure_only": "To add or change weather sources, close this dialog and select the three-dot menu on CAP Weather Home under Settings → Devices & services → CAP Alerts → Reconfigure. Your existing weather hub and warning entries remain intact."
     }
   },
   "entity": {

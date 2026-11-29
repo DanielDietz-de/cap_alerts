@@ -93,6 +93,7 @@ class Expect:
     # A step allowed to abort instead, when live data can legitimately be empty.
     allow_abort: tuple[str, ...] = ()
     network: bool = False
+    optional_items: tuple[str, ...] = ()
 
 
 def menu(step_id: str, *options: str, **kw: object) -> Expect:
@@ -115,10 +116,12 @@ SETUP: dict[str, list[tuple[dict, Expect]]] = {
                 "open_model",
                 "bright_sky",
                 "bright_sky_radar",
-                "weather_entities",
-                "radar_type_entity",
-                "moon_entity",
-                "local_temperature_entity",
+                optional_items=(
+                    "weather_entities",
+                    "radar_type_entity",
+                    "moon_entity",
+                    "local_temperature_entity",
+                ),
             ),
         )
     ],
@@ -566,11 +569,22 @@ def assert_step(report: Report, res: dict, expect: Expect) -> None:
         if expect.kind == "menu"
         else (f["name"] for f in res.get("data_schema") or [])
     )
+    expected = expect.items + tuple(key for key in expect.optional_items if key in got)
     report.check(
         f"  {'options' if expect.kind == 'menu' else 'fields'} of {expect.step_id}",
-        got == expect.items,
-        "" if got == expect.items else f"got {list(got)}",
+        got == expected,
+        "" if got == expected else f"got {list(got)}",
     )
+    if expect.optional_items:
+        for field in res.get("data_schema") or []:
+            if field["name"] in expect.optional_items:
+                ids = (
+                    field.get("selector", {}).get("entity", {}).get("include_entities")
+                )
+                report.check(
+                    f"  {field['name']} has compatible candidates",
+                    isinstance(ids, list) and bool(ids),
+                )
 
 
 def walk(
@@ -703,7 +717,9 @@ def main() -> int:
                 report,
                 res,
                 form(
-                    "reconfigure_weather_fusion", *SETUP["weather_fusion"][0][1].items
+                    "reconfigure_weather_fusion",
+                    *SETUP["weather_fusion"][0][1].items,
+                    optional_items=SETUP["weather_fusion"][0][1].optional_items,
                 ),
             )
 

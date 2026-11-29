@@ -16,6 +16,7 @@ from homeassistant import bootstrap, loader
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import __version__
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 logging.basicConfig(level=logging.WARNING)
 
@@ -278,6 +279,9 @@ async def run():
                         r = await hass.config_entries.flow.async_configure(
                             r["flow_id"], {"next_step_id": "weather_fusion"}
                         )
+                        assert not {"radar_type_entity", "moon_entity"} & {
+                            str(key) for key in r["data_schema"].schema
+                        }
                         r = await hass.config_entries.flow.async_configure(
                             r["flow_id"],
                             {
@@ -310,11 +314,79 @@ async def run():
                         )
                         assert forecast[wid]["forecast"][0]["temperature"] == 7
                         assert overlay().state == "clear"
+                        # A source installed later must appear without a new hub.
+                        registry = er.async_get(hass)
+                        type_sensor = registry.async_get_or_create(
+                            "sensor",
+                            "dwd_precipitation",
+                            "late_hymecng",
+                            translation_key="precipitation_type_now",
+                        )
+                        registry.async_get_or_create(
+                            "sensor",
+                            "dwd_precipitation",
+                            "late_total",
+                            translation_key="precipitation_last_1h",
+                        )
+                        hass.states.async_set(
+                            type_sensor.entity_id,
+                            "rain",
+                            {
+                                "source_timestamp": datetime.now(
+                                    timezone.utc
+                                ).isoformat()
+                            },
+                        )
+                        original_id, original_unique_id = w.entry_id, w.unique_id
+                        r = await hass.config_entries.flow.async_init(
+                            "cap_alerts",
+                            context={"source": "reconfigure", "entry_id": w.entry_id},
+                        )
+                        schema = {
+                            str(key): value
+                            for key, value in r["data_schema"].schema.items()
+                        }
+                        assert schema["radar_type_entity"].config[
+                            "include_entities"
+                        ] == [type_sensor.entity_id]
+                        assert "moon_entity" not in schema
+                        r = await hass.config_entries.flow.async_configure(
+                            r["flow_id"],
+                            {
+                                "open_meteo": True,
+                                "open_model": "best_match",
+                                "bright_sky": False,
+                                "bright_sky_radar": False,
+                                "radar_type_entity": type_sensor.entity_id,
+                            },
+                        )
+                        assert r["reason"] == "reconfigure_successful", r
+                        await hass.async_block_till_done()
+                        assert (
+                            w.entry_id == original_id
+                            and w.unique_id == original_unique_id
+                        )
+                        assert w.data["radar_type_entity"] == type_sensor.entity_id
+                        async with asyncio.timeout(10):
+                            while (
+                                state := hass.states.get(wid)
+                            ) is None or state.state != "rainy":
+                                await asyncio.sleep(0.05)
+                        assert w.runtime_data.data.precipitation_type == "rain"
+                        assert w.runtime_data.data.moon_phase is not None
+                        assert overlay().state == "clear"
+                        print(
+                            "PASS optional-source discovery and late reconfiguration, unchanged entity IDs",
+                            flush=True,
+                        )
                         partial = True
                         await b.runtime_data.async_refresh()
                         await hass.async_block_till_done()
                         assert overlay().state == "degraded"
                         assert hass.states.get(wid).state == "rainy"
+                        # Simulate both weather data sources being unavailable;
+                        # valid HymecNG type would otherwise still supply a condition.
+                        hass.states.async_set(type_sensor.entity_id, "unavailable")
                         weather_failed = True
                         w.runtime_data.open_cache = None
                         await w.runtime_data.async_refresh()
