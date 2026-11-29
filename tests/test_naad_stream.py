@@ -389,20 +389,24 @@ async def test_default_connect_uses_an_injected_ssl_context(monkeypatch):
     sentinel = ssl.create_default_context()
     opened: list[tuple] = []
 
-    async def _fake_open_connection(host, port, ssl=None):
+    async def _fake_open_connection(host, port, ssl=None, **kwargs):
         opened.append((host, port, ssl))
         return object(), object()
 
     def _forbidden(*_args, **_kwargs):
         raise AssertionError("built an SSL context despite one being injected")
 
+    async def resolve(*args, **kwargs):
+        return [(2, 1, 6, "", ("8.8.8.8", 8443))]
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", resolve)
     monkeypatch.setattr(asyncio, "open_connection", _fake_open_connection)
     monkeypatch.setattr(ssl, "create_default_context", _forbidden)
 
     client = _make_client(connect=None, ssl_context=sentinel)
     await client._default_connect()
 
-    assert opened == [("host", 8443, sentinel)]
+    assert opened == [("8.8.8.8", 8443, sentinel)]
 
 
 @pytest.mark.asyncio
@@ -420,9 +424,13 @@ async def test_default_connect_builds_ssl_context_off_the_event_loop(monkeypatch
         build_threads.append(threading.get_ident())
         return built
 
-    async def _fake_open_connection(host, port, ssl=None):
+    async def _fake_open_connection(host, port, ssl=None, **kwargs):
         return object(), object()
 
+    async def resolve(*args, **kwargs):
+        return [(2, 1, 6, "", ("8.8.8.8", 8443))]
+
+    monkeypatch.setattr(asyncio.get_running_loop(), "getaddrinfo", resolve)
     monkeypatch.setattr(asyncio, "open_connection", _fake_open_connection)
     monkeypatch.setattr(ssl, "create_default_context", _record)
 

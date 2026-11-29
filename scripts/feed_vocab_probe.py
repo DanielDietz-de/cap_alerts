@@ -93,7 +93,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from xml.etree import ElementTree as ET
+
+from defusedxml import ElementTree as ET
+from public_http import public_urlopen
 
 _const_spec = importlib.util.spec_from_file_location(
     "_cap_alerts_const",
@@ -496,11 +498,13 @@ def fetch(
     immutable id never redirects while the document is live (#295).
     """
     last_err: Exception | None = None
-    opener = urllib.request.urlopen if follow_redirects else _NO_REDIRECT_OPENER.open
+    opener = public_urlopen
     for _ in range(retries):
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         try:
-            with opener(req, timeout=timeout) as resp:
+            with opener(
+                req, timeout=timeout, follow_redirects=follow_redirects
+            ) as resp:
                 body = resp.read().decode("utf-8", errors="replace")
         except urllib.error.HTTPError as err:
             if not follow_redirects and 300 <= err.code < 400:

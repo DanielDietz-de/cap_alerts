@@ -125,7 +125,7 @@ async def test_gps_creates_an_entry(hass, enable_custom_integrations):
     result = await _submit(hass, result, {CONF_GPS_LOC: "52.52,13.405"})
     assert result["type"] == "create_entry"
     assert result["data"] == {CONF_PROVIDER: "bbk", CONF_GPS_LOC: "52.52,13.405"}
-    assert result["title"] == "CAP Alerts BBK (52.52,13.405)"
+    assert result["title"] == "CAP Alerts BBK (fixed location)"
 
 
 @pytest.mark.asyncio
@@ -143,7 +143,7 @@ async def test_tracker_creates_an_entry(hass, enable_custom_integrations):
     result = await _submit(hass, result, {CONF_TRACKER_ENTITY: _TRACKER})
     assert result["type"] == "create_entry"
     assert result["data"] == {CONF_PROVIDER: "bbk", CONF_TRACKER_ENTITY: _TRACKER}
-    assert result["title"] == "CAP Alerts BBK (phone)"
+    assert result["title"] == "CAP Alerts BBK (mobile location)"
 
 
 @pytest.mark.asyncio
@@ -249,7 +249,7 @@ async def test_reconfigure_tracker_carries_the_current_entity(
         CONF_PROVIDER: "bbk",
         CONF_TRACKER_ENTITY: "device_tracker.tablet",
     }
-    assert entry.title == "CAP Alerts BBK (tablet)"
+    assert entry.title == "CAP Alerts BBK (mobile location)"
 
 
 # ---------------------------------------------------------------------------

@@ -24,10 +24,9 @@ and after. It does fetch from MeteoAlarm and WMO unless ``--skip-network``.
 Usage:
     scripts/flow_walk.py                     # walk everything
     scripts/flow_walk.py --skip-network      # omit the two live-fetch steps
-    scripts/flow_walk.py --url http://ha.lan:8123 --token "$TOKEN"
+    HA_TOKEN="$TOKEN" scripts/flow_walk.py --url https://ha.example.org
 
-Auth: uses $HA_TOKEN if set; otherwise mints a 30-minute access token from
-the long-lived refresh token stored in the dev container (requires sudo).
+Auth: requires a dedicated, revocable test credential in $HA_TOKEN. Never reads auth storage.
 
 Adding a provider means adding its rows to SETUP, RECONFIGURE, and
 OPTIONS_SCHEMA below. Each row is one POST and one assertion.
@@ -42,22 +41,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
 import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-
-MINT_SNIPPET = """
-import json, jwt
-from datetime import datetime, timedelta, timezone
-auth = json.load(open("/config/.storage/auth"))
-tok = next(t for t in auth["data"]["refresh_tokens"]
-           if t.get("token_type") == "long_lived_access_token")
-now = datetime.now(timezone.utc)
-print(jwt.encode({"iss": tok["id"], "iat": now, "exp": now + timedelta(minutes=30)},
-                 tok["jwt_key"], algorithm="HS256"))
-"""
+from urllib.parse import urlsplit
 
 PROVIDERS = (
     "nws",
@@ -70,6 +58,7 @@ PROVIDERS = (
     "geosphere",
     "twc",
     "dwd",
+    "location_status",
 )
 
 # Steps that create or update an entry the moment they are selected. The walk
@@ -110,6 +99,12 @@ def form(step_id: str, *fields: str, **kw: object) -> Expect:
 # Each row is (payload to POST, what the response should be). A payload with
 # "next_step_id" picks a menu option; anything else is form input.
 SETUP: dict[str, list[tuple[dict, Expect]]] = {
+    "location_status": [
+        (
+            {"next_step_id": "location_status"},
+            form("location_status", "location_name", "location_sources"),
+        )
+    ],
     "nws": [
         (
             {"next_step_id": "nws"},
@@ -414,19 +409,32 @@ OPTIONS_SCHEMA: dict[str, list[str]] = {
 }
 
 
-def mint_token(container: str) -> str:
-    out = subprocess.run(
-        ["sudo", "docker", "exec", container, "python3", "-c", MINT_SNIPPET],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return out.stdout.strip()
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
 class HAClient:
     def __init__(self, url: str, token: str) -> None:
+        parsed = urlsplit(url)
+        if (
+            parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+            or parsed.path not in ("", "/")
+            or not parsed.hostname
+        ):
+            raise ValueError("Invalid Home Assistant base URL")
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http"
+            and parsed.hostname in ("localhost", "127.0.0.1", "::1")
+        ):
+            raise ValueError("HTTPS required except for loopback development")
         self._url = url.rstrip("/")
+        self._opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), NoRedirect()
+        )
         self._token = token
 
     def request(self, method: str, path: str, body: dict | None = None):
@@ -440,7 +448,7 @@ class HAClient:
             },
         )
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with self._opener.open(req, timeout=60) as resp:
                 return json.load(resp)
         except urllib.error.HTTPError as err:
             return {"_http_error": err.code, "_body": err.read().decode()[:200]}
@@ -541,8 +549,6 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--url", default="http://localhost:8123")
-    parser.add_argument("--container", default="weather-alerts-card-ha")
-    parser.add_argument("--token", default=None, help="overrides $HA_TOKEN")
     parser.add_argument(
         "--skip-network",
         action="store_true",
@@ -551,7 +557,9 @@ def main() -> int:
     args = parser.parse_args()
 
     verify_rows_are_read_only()
-    token = args.token or os.environ.get("HA_TOKEN") or mint_token(args.container)
+    token = os.environ.get("HA_TOKEN")
+    if not token:
+        parser.error("Set HA_TOKEN to a dedicated test credential")
     ha = HAClient(args.url, token)
     report = Report()
     opened: list[tuple[str, str]] = []

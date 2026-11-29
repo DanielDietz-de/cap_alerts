@@ -38,9 +38,11 @@ import sys
 import time
 import urllib.error
 import urllib.request
-import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+
+from defusedxml import ElementTree as ET
+from public_http import public_urlopen
 
 ATOM = {"a": "http://www.w3.org/2005/Atom"}
 
@@ -122,7 +124,7 @@ def fetch(url: str) -> Feed:
     for attempt in range(1, FETCH_ATTEMPTS + 1):
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         try:
-            with urllib.request.urlopen(request, timeout=60) as resp:
+            with public_urlopen(request, timeout=60) as resp:
                 body = resp.read()
                 headers = {
                     key: resp.headers.get(key)

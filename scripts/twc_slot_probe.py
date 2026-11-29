@@ -28,9 +28,11 @@ import argparse
 import re
 import urllib.error
 import urllib.request
-import xml.etree.ElementTree as ET
 from collections import defaultdict
 from datetime import datetime, timezone
+
+from defusedxml import ElementTree as ET
+from public_http import public_urlopen
 
 BASE = "https://www.tsunami.gov"
 USER_AGENT = (
@@ -69,7 +71,7 @@ def _get(url: str, headers: dict[str, str] | None = None) -> tuple[int, bytes, s
         url, headers={"User-Agent": USER_AGENT, **(headers or {})}
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with public_urlopen(req, timeout=30) as resp:
             return resp.status, resp.read(), resp.headers.get("Last-Modified", "")
     except urllib.error.HTTPError as exc:
         return exc.code, b"", ""

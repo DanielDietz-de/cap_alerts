@@ -50,6 +50,7 @@ from .geometry import (
     points_from_circles,
 )
 from .gps import parse_gps, point_in_polygon
+from .quality import mark_incomplete
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1392,6 +1393,7 @@ class ECCCProvider:
         # alert beats a duplicate that never ends.
         for atom_metadata, _web_url, doc in results:
             if doc is None:
+                mark_incomplete("document_missing")
                 _LOGGER.warning(
                     "ECCC: CAP fetch failed for atom id %s; skipped this poll",
                     atom_metadata["atom_id"],
@@ -1423,6 +1425,8 @@ class ECCCProvider:
             cap_content_cache=cap_content_cache,
             user_agent=user_agent,
         )
+        if any(doc is None for _, _, doc in results):
+            mark_incomplete("document_missing")
         return [doc for _, _, doc in results if doc is not None]
 
     async def async_fetch_docs_by_reference(
@@ -1579,7 +1583,11 @@ class ECCCProvider:
             try:
                 parsed = await self._fetch_one_feed(session, source_id, url)
             except Exception as err:  # noqa: BLE001 — one host down must not sink the union
-                failures.append(f"{source_id} ({url}): {err}")
+                mark_incomplete("feed:" + source_id)
+                detail = (
+                    str(err) if isinstance(err, ProviderError) else type(err).__name__
+                )
+                failures.append(f"{source_id}: {detail}")
                 # A pinned single host needs no warning here: its failure is the
                 # whole fetch failing, which the ProviderError below reports.
                 if len(sources) > 1 and not self._feed_warned.get(source_id):

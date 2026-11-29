@@ -14,6 +14,7 @@ from homeassistant.components.websocket_api.decorators import (
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
+from .geometry_access import can_read_geometry
 from .schema import vol
 
 
@@ -36,6 +37,9 @@ async def _ws_get_geometry(
 ) -> None:
     store = hass.data[DOMAIN]["geometry_store"]
     ref = msg["geometry_ref"]
+    if not can_read_geometry(hass, connection.user, ref):
+        connection.send_error(msg["id"], ERR_NOT_FOUND, "Unknown geometry_ref")
+        return
     geom = await store.get(ref)
     if geom is None:
         connection.send_error(msg["id"], ERR_NOT_FOUND, "Unknown geometry_ref")

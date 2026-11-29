@@ -83,6 +83,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from public_http import public_urlopen
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from custom_components.cap_alerts.const import USER_AGENT
@@ -153,7 +155,7 @@ def get(url: str) -> dict[str, Any]:
             "Accept": "application/geo+json",
         },
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with public_urlopen(request, timeout=30) as response:
         return json.load(response)
 
 

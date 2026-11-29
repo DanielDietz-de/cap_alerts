@@ -591,8 +591,9 @@ async def test_a_quiet_location_still_has_an_entity_the_target_matches(
     (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     on_device = er.async_entries_for_device(er.async_get(hass), device.id)
     matched = [e.entity_id for e in on_device if any(matches(e, f) for f in filters)]
-    assert len(matched) == 1
-    assert matched[0].endswith("_last_updated")
+    assert len(matched) == 2
+    assert any(e.endswith("_last_updated") for e in matched)
+    assert any(e.endswith("_last_successful_poll") for e in matched)
 
 
 @pytest.mark.asyncio

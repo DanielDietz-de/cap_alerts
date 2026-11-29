@@ -43,6 +43,7 @@ _MAX_DOWNLOAD = 32 * 1024 * 1024
 _MAX_UNPACKED = 128 * 1024 * 1024
 _MAX_MEMBERS = 10000
 _MAX_AGE = timedelta(hours=2)
+_SCOPE_TTL = timedelta(hours=24)
 _CAP_TAG = "{urn:oasis:names:tc:emergency:cap:1.2}alert"
 _LEVELS = {"Minor": 1, "Moderate": 2, "Severe": 3, "Extreme": 4}
 _LAYERS = {
@@ -280,7 +281,10 @@ def _check_freshness(value: str | None) -> None:
             modified = modified.replace(tzinfo=timezone.utc)
     except (ValueError, TypeError) as err:
         raise ProviderError("DWD: invalid snapshot timestamp") from err
-    if datetime.now(timezone.utc) - modified > _MAX_AGE:
+    age = datetime.now(timezone.utc) - modified
+    if age < -timedelta(minutes=5):
+        raise ProviderError("DWD: future status timestamp")
+    if age > _MAX_AGE:
         raise ProviderError("DWD: stale status snapshot")
 
 
@@ -289,6 +293,7 @@ class DWDProvider:
 
     def __init__(self) -> None:
         self._scope_key: tuple[str, str] | None = None
+        self._scope_checked: datetime | None = None
         self._cells: frozenset[str] = frozenset()
         self._last_modified: str | None = None
         self._docs: list[CAPDoc] | None = None
@@ -325,12 +330,18 @@ class DWDProvider:
         user_agent: str | None = None,
     ) -> list[CAPAlert]:
         key = _scope(config)
-        if key != self._scope_key:
+        now = datetime.now(timezone.utc)
+        if (
+            key != self._scope_key
+            or self._scope_checked is None
+            or now - self._scope_checked >= _SCOPE_TTL
+        ):
             cells = await _resolve_cells(session, config, user_agent)
             if not cells:
                 raise ProviderError("DWD: location has no warning cell")
             self._cells = cells
             self._scope_key = key
+            self._scope_checked = now
         product = "DISTRICT" if key[0] == "Warngebiete_Kreise" else "COMMUNEUNION"
         url = DWD_CAP_URL.format(product=product)
         headers = {"User-Agent": user_agent} if user_agent else {}

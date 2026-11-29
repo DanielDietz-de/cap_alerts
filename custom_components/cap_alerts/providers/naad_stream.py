@@ -26,6 +26,7 @@ import contextlib
 import logging
 import random
 import re
+import socket
 import ssl
 from collections.abc import Awaitable, Callable
 
@@ -114,7 +115,21 @@ class NAADStreamClient:
                 None, ssl.create_default_context
             )
             self._ssl_context = ctx
-        return await asyncio.open_connection(self._host, self._port, ssl=ctx)
+        from .transport import public_address
+
+        results = await asyncio.get_running_loop().getaddrinfo(
+            self._host, self._port, type=socket.SOCK_STREAM
+        )
+        for family, _, _, _, address in results:
+            if public_address(str(address[0])):
+                return await asyncio.open_connection(
+                    str(address[0]),
+                    self._port,
+                    ssl=ctx,
+                    server_hostname=self._host,
+                    family=family,
+                )
+        raise OSError("Blocked non-public warning stream address")
 
     @property
     def connected(self) -> bool:

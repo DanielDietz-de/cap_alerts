@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
@@ -15,7 +16,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_LATITUDE, ATTR_LONGITUDE
 from homeassistant.core import Context, CoreState, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.start import async_at_started
@@ -25,6 +25,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .const import (
+    CONF_BBK_INCLUDE_DWD,
     CONF_COUNTRY,
     CONF_COUNTRY_ATTRIBUTE,
     CONF_COUNTRY_ENTITY,
@@ -42,6 +43,7 @@ from .const import (
 )
 from .conventions import conventions_for, register_source
 from .geometry_store import GeometryStore
+from .location import effective_options
 from .model import CAPAlert
 from .normalize import normalize_alerts
 from .providers import (
@@ -52,6 +54,8 @@ from .providers import (
     StreamingProvider,
 )
 from .providers.cap_content_cache import CAPContentCache
+from .providers.quality import capture_issues, current_issues
+from .providers.transport import async_get_clientsession
 from .restore import AlertRestoreStore, Records
 from .store import AlertStore, record_from_alert
 
@@ -140,7 +144,9 @@ def _scope_key(config: Mapping[str, Any], options: Mapping[str, Any]) -> str:
     exotic value from raising here, where the cost of a wrong answer is one
     suspended retention cycle.
     """
-    return json.dumps([config, options], sort_keys=True, default=str)
+    return hashlib.sha256(
+        json.dumps([config, options], sort_keys=True, default=str).encode()
+    ).hexdigest()
 
 
 def device_name(provider_id: str) -> str:
@@ -291,6 +297,9 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         # listener that a rebuild is required rather than an in-place tweak.
         self._entry_data = dict(entry.data)
         self.last_update_success_time: datetime | None = None
+        self.last_poll_attempt: datetime | None = None
+        self.last_partial_poll: datetime | None = None
+        self.poll_issues: tuple[str, ...] = ()
         # When the alert set last changed: a reconciliation that fired or
         # parked an incident event, from any path (issue #323). What the
         # last-updated sensor reports; the sensor seeds it from its restored
@@ -426,7 +435,9 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
           and ``auto`` is left in place.
         """
         config = dict(self.config_entry.data)
-        options = dict(self.config_entry.options)
+        options = effective_options(
+            self.hass, self.config_entry, dict(self.config_entry.options)
+        )
         # The provider row: resolution runs before any sender is known.
         conventions = conventions_for(config.get(CONF_PROVIDER, ""))
 
@@ -440,9 +451,7 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
             if gps is None:
                 provider = config.get(CONF_PROVIDER, "")
                 if not self._tracker_resolve_warned:
-                    _LOGGER.warning(
-                        "%s: tracker %s has no location", provider, entity_id
-                    )
+                    _LOGGER.warning("%s: tracker has no location", provider)
                     self._tracker_resolve_warned = True
                 # The entity id stays in the local log only: this message is
                 # kept as last_update_failure and lands in diagnostics, and a
@@ -461,10 +470,8 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
             if code is None:
                 if not self._country_resolve_warned:
                     _LOGGER.warning(
-                        "%s: could not resolve country from %s (value=%r)",
+                        "%s: could not resolve country from configured source",
                         config.get(CONF_PROVIDER, ""),
-                        entity_id,
-                        value,
                     )
                     self._country_resolve_warned = True
             else:
@@ -488,7 +495,12 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         # set answer a question no longer being asked, and none of them is a
         # feed dropout. Options that do not narrow the query cost at most one
         # cycle of suspended retention when they change.
-        key = _scope_key(config, options)
+        scope_options = dict(options)
+        if CONF_BBK_INCLUDE_DWD in scope_options:
+            scope_options[CONF_BBK_INCLUDE_DWD] = self.config_entry.options.get(
+                CONF_BBK_INCLUDE_DWD, True
+            )
+        key = _scope_key(config, scope_options)
         self._scope_changed = self._scope_key is not None and key != self._scope_key
         self._scope_key = key
 
@@ -763,11 +775,20 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
             job()
 
     async def _async_update_data(self) -> dict[str, CAPAlert]:
+        self.last_poll_attempt = datetime.now(timezone.utc)
         try:
-            return await self._async_fetch_data()
+            with capture_issues() as issues:
+                data = await self._async_fetch_data()
+                self.poll_issues = tuple(sorted(issues))
+                if self.poll_issues:
+                    self.last_partial_poll = datetime.now(timezone.utc)
+                else:
+                    self.last_update_success_time = datetime.now(timezone.utc)
+                return data
         except Exception as err:
             # Recorded for diagnostics, then re-raised untouched — the base
             # coordinator still owns availability, logging, and backoff.
+            self.poll_issues = ("poll_failed",)
             self.last_update_failure = str(err) or type(err).__name__
             self.last_update_failure_time = datetime.now(timezone.utc)
             # The unavailable writes that follow are this failure's, not the
@@ -803,7 +824,6 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
             raise UpdateFailed(
                 str(err), retry_after=self._first_fetch_retry_after()
             ) from err
-        self.last_update_success_time = datetime.now(timezone.utc)
         return data
 
     def _first_fetch_retry_after(self) -> float | None:
@@ -890,7 +910,7 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         try:
             async with asyncio.timeout(self._timeout):
                 return await self._provider.async_fetch(
-                    async_get_clientsession(self.hass),
+                    async_get_clientsession(self.hass, self._provider.name),
                     config,
                     options,
                     cap_content_cache=self._cap_content_cache,
@@ -904,11 +924,9 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
             # ``str(err)`` quotes the request URL, which in NWS GPS and tracker
             # modes carries the coordinates. The status and reason say what
             # happened; the endpoint is in diagnostics already, redacted.
-            raise ProviderError(
-                f"{self._provider.name}: HTTP {err.status} {err.message}"
-            ) from err
+            raise ProviderError(f"{self._provider.name}: HTTP {err.status}") from err
         except aiohttp.ClientError as err:
-            raise ProviderError(f"{self._provider.name}: {err}") from err
+            raise ProviderError(f"{self._provider.name}: {type(err).__name__}") from err
 
     async def async_apply(
         self, alerts: list[CAPAlert], *, fetched: bool
@@ -963,7 +981,8 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
         alerts = externalized
         # Purge only this entry's refs (geometry_ref is entry-namespaced), so a
         # sibling entry on the same provider keeps its geometry.
-        await self._geometry_store.purge_missing(active_refs, prefix=f"{entry_id}:")
+        if not current_issues():
+            await self._geometry_store.purge_missing(active_refs, prefix=f"{entry_id}:")
         # Diff against previous poll — returns only active alerts.
         alerts = self._store.process(
             alerts,
@@ -974,6 +993,7 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator[dict[str, CAPAlert]]):
                 else frozenset()
             ),
             fetched=fetched,
+            incomplete=bool(current_issues()),
         )
         self._scope_changed = False
         now = datetime.now(timezone.utc)

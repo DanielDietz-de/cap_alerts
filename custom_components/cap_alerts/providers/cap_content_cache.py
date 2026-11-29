@@ -10,6 +10,8 @@ from collections.abc import Mapping
 
 import aiohttp
 
+from .quality import mark_incomplete
+
 _LOGGER = logging.getLogger(__name__)
 
 # Memory budget for the process-wide body cache, not an entry count.
@@ -97,7 +99,7 @@ class CAPContentCache:
         # stored the body; evicted with it. Empty when the host sent none.
         self._validators: dict[str, dict[str, str]] = {}
         self._total_bytes = 0
-        self._inflight: dict[str, asyncio.Future[str | None]] = {}
+        self._inflight: dict[str, asyncio.Future[tuple[str | None, bool]]] = {}
         # URLs whose last fetch failed and has been warned about, oldest first.
         self._warned: OrderedDict[str, None] = OrderedDict()
 
@@ -198,13 +200,17 @@ class CAPContentCache:
         if url in self._inflight:
             # Shielded: a waiter cancelled here (an unload, or its own timeout)
             # must not cancel the fetch every other caller is sharing.
-            return await asyncio.shield(self._inflight[url])
+            body, unverified = await asyncio.shield(self._inflight[url])
+            if unverified:
+                mark_incomplete("cached_body_unverified")
+            return body
 
         loop = asyncio.get_running_loop()
-        fut: asyncio.Future[str | None] = loop.create_future()
+        fut: asyncio.Future[tuple[str | None, bool]] = loop.create_future()
         self._inflight[url] = fut
 
         result: str | None = None
+        unverified = False
         try:
             headers: dict[str, str] = {}
             if user_agent:
@@ -228,6 +234,8 @@ class CAPContentCache:
                     self._warned.pop(url, None)
                     self._store(url, result, _validators_from(resp.headers))
                 elif cached is not None and resp.status not in (404, 410):
+                    unverified = True
+                    mark_incomplete("cached_body_unverified")
                     _LOGGER.debug(
                         "CAP revalidation HTTP %s for %s; serving the cached body",
                         resp.status,
@@ -250,6 +258,8 @@ class CAPContentCache:
             # charset or UTF-8, so a body in another encoding fails here. It is
             # one document, so it costs one alert rather than the poll (#371).
             if cached is not None:
+                unverified = True
+                mark_incomplete("cached_body_unverified")
                 _LOGGER.debug(
                     "CAP revalidation failed for %s: %s; serving the cached body",
                     url,
@@ -260,7 +270,7 @@ class CAPContentCache:
                 self._warn_once(url, "CAP fetch failed for %s: %s", url, exc)
         finally:
             if not fut.done():
-                fut.set_result(result)
+                fut.set_result((result, unverified))
             self._inflight.pop(url, None)
 
         return result

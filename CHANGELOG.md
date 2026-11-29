@@ -10,8 +10,15 @@ First Home Assistant-aligned fork release, based on the upstream 0.9.0-alpha.4 c
 - Explicit BBK DWD-relay option to avoid duplicate weather alerts.
 - HA-aligned versioned Marketplace/HACS release archives and compatibility checks.
 
+### Security and operational reliability
+- Remove installation-specific tracking; isolate anonymous HTTPS transport with reviewed endpoints, public IP enforcement, redirect and body limits.
+- Add source completeness, successful-poll timestamps and a static multi-source location status. Partial BBK channel failures retain known warnings and prohibit all-clear.
+- Restore BBK DWD relay temporarily if a grouped direct DWD source is unhealthy.
+- Redact sensitive scopes and require owning-entity read permission on geometry endpoints.
+- Harden maintenance tools, protected release workflow and automated security gates.
+
 ### Compatibility
-- Minimum Home Assistant Core 2026.9.0; full suites on 2026.9.0 and 2026.10.4.
+- Minimum production Home Assistant Core 2026.11.3. The older 2026.10.4 test harness is regression-only.
 - Reference Core 2026.11.3: real setup, configuration, entities and unload smoke test.
 
 ## 0.8.3 (2026-11-21)

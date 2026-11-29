@@ -92,6 +92,7 @@ from .gps import alert_polygons, parse_gps, point_in_polygon
 from .meteoalarm_conventions import CONVENTIONS as _CONVENTIONS
 from .meteoalarm_conventions import METEOALARM_REGION_SCHEMES
 from .meteoalarm_conventions import meteoalarm_region_codes as _region_codes
+from .quality import mark_incomplete
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -717,13 +718,6 @@ async def _read_feed(
     kept = feeds.kept.get(slug)
     if kept is not None:
         kept.asked_at = now
-        if now - kept.read_at < METEOALARM_FULL_REFRESH and await _length_unchanged(
-            session, url, len(kept.body), user_agent
-        ):
-            _LOGGER.debug(
-                "MeteoAlarm %s: unchanged, %d bytes kept", slug, len(kept.body)
-            )
-            return kept.body
 
     async with session.get(url, headers=_headers(user_agent)) as resp:
         if resp.status != 200:
@@ -958,6 +952,7 @@ class MeteoAlarmProvider:
         region_entries: dict[int, tuple[RegionEntry, ...]] = {}
         for warning in warnings:
             if not isinstance(warning, dict):
+                mark_incomplete("warning_invalid")
                 continue
             alert = _warning_to_alert(
                 warning, preferred_prefix, include_tests=include_tests

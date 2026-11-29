@@ -34,7 +34,6 @@ import pytest
 from custom_components.cap_alerts.const import (
     CONF_COUNTRY,
     METEOALARM_FULL_REFRESH,
-    METEOALARM_HEAD_TIMEOUT,
 )
 from custom_components.cap_alerts.providers import ProviderError, meteoalarm
 
@@ -148,12 +147,12 @@ async def test_a_first_poll_downloads_and_asks_no_head():
 
 
 @pytest.mark.asyncio
-async def test_an_unchanged_length_costs_a_head_and_no_download():
+async def test_every_poll_reads_actual_content():
     session = _Feeds({_NO: _norway()})
     first = await _poll(session)
     second = await _poll(session)
     third = await _poll(session)
-    assert session.methods() == ["GET", "HEAD", "HEAD"]
+    assert session.methods() == ["GET", "GET", "GET"]
     assert first and first == second == third
 
 
@@ -164,7 +163,7 @@ async def test_a_changed_length_downloads_and_the_new_body_is_what_is_kept():
     session.bodies[_NO] = _QUIET
     assert await _poll(session) == []
     assert await _poll(session) == []
-    assert session.methods() == ["GET", "HEAD", "GET", "HEAD"]
+    assert session.methods() == ["GET", "GET", "GET"]
 
 
 @pytest.mark.asyncio
@@ -196,26 +195,23 @@ async def test_a_head_that_does_not_vouch_for_the_body_downloads(answer):
     await _poll(session)
     session.head_answer = answer
     assert await _poll(session) == []
-    assert session.methods() == ["GET", "HEAD", "GET"]
+    assert session.methods() == ["GET", "GET"]
 
 
 @pytest.mark.asyncio
-async def test_the_head_carries_the_user_agent_a_timeout_and_follows_no_redirect():
+async def test_full_get_carries_user_agent():
     session = _Feeds({_NO: _QUIET})
     await _poll(session, user_agent="ua/1")
     await _poll(session, user_agent="ua/1")
-    assert session.methods() == ["GET", "HEAD"]
-    head = session.kwargs[1]
-    assert head["headers"] == {"User-Agent": "ua/1"}
-    assert head["allow_redirects"] is False
-    assert head["timeout"].total == METEOALARM_HEAD_TIMEOUT
+    assert session.methods() == ["GET", "GET"]
+    assert session.kwargs[1]["headers"] == {"User-Agent": "ua/1"}
 
 
 # ── the full refresh ───────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
-async def test_the_feed_is_downloaded_whole_once_a_refresh_period_has_passed(clock):
+async def test_equal_length_changes_are_not_assumed_unchanged(clock):
     """A change that keeps its length is invisible to HEAD. The periodic
     download is what finds it."""
     body = b'{"warnings": [],  "note": "a"}'
@@ -223,16 +219,16 @@ async def test_the_feed_is_downloaded_whole_once_a_refresh_period_has_passed(clo
     await _poll(session)
     clock.now += METEOALARM_FULL_REFRESH - 1
     await _poll(session)
-    assert session.methods() == ["GET", "HEAD"]
+    assert session.methods() == ["GET", "GET"]
 
     session.bodies[_NO] = body.replace(b'"a"', b'"b"')  # same length
     clock.now += 1
     await _poll(session)
-    assert session.methods() == ["GET", "HEAD", "GET"]
+    assert session.methods() == ["GET", "GET", "GET"]
     # The period runs from the download, so the next poll is a HEAD again.
     clock.now += 300
     await _poll(session)
-    assert session.methods() == ["GET", "HEAD", "GET", "HEAD"]
+    assert session.methods() == ["GET", "GET", "GET", "GET"]
 
 
 @pytest.mark.asyncio
@@ -323,7 +319,7 @@ async def test_a_failed_download_leaves_the_kept_body_for_the_next_head():
         await _poll(session)
     session.head_answer, session.get_status = None, 200
     assert await _poll(session) == first
-    assert session.methods() == ["GET", "HEAD", "GET", "HEAD"]
+    assert session.methods() == ["GET", "GET", "GET"]
 
 
 # ── a body that is not a feed ──────────────────────────────────────

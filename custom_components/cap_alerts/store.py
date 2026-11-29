@@ -197,6 +197,7 @@ class AlertStore:
         scope_changed: bool = False,
         superseded_identifiers: frozenset[str] = frozenset(),
         fetched: bool = True,
+        incomplete: bool = False,
     ) -> list[CAPAlert]:
         """Diff incoming alerts against previous poll.
 
@@ -439,7 +440,11 @@ class AlertStore:
                 )
             ):
                 continue
-            if not superseded and not scope_changed and _retain_on_absence(prev, now):
+            if (
+                not superseded
+                and not scope_changed
+                and (incomplete or _retain_on_absence(prev, now))
+            ):
                 retained = replace(
                     prev,
                     stale=True,
@@ -469,8 +474,8 @@ class AlertStore:
                 changed_fields=[],
             )
 
-        self._reconcile_known_at_boot(incoming, now, fetched=fetched)
-        if fetched:
+        self._reconcile_known_at_boot(incoming, now, fetched=fetched and not incomplete)
+        if fetched and not incomplete:
             self._booting = False
 
         now_iso = now.isoformat()

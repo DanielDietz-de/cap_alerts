@@ -58,6 +58,7 @@ from ..model import CAPAlert, geocodes_from
 from . import ProviderError, wants_test_messages
 from .cap import CAPDoc, admits_status, parse_cap_alert, select_info
 from .cap_content_cache import CAPContentCache
+from .quality import mark_incomplete
 from .revalidate import FeedStatusError, FeedValidators, fetch_feed_text
 from .twc_conventions import CONVENTIONS as _CONVENTIONS
 from .twc_conventions import TWC_CANCELLED
@@ -215,11 +216,13 @@ class TWCProvider:
             return cap_url, last[1]
         try:
             body = await fetch_feed_text(session, cap_url, user_agent=user_agent)
-        except ProviderError as err:
-            _LOGGER.warning("TWC %s: bulletin %s unavailable: %s", slot, cap_url, err)
+        except ProviderError:
+            mark_incomplete("bulletin_missing:" + slot)
+            _LOGGER.warning("TWC %s: bulletin unavailable", slot)
             return None
         doc = parse_cap_alert(body)
         if doc is None or not doc.identifier:
+            mark_incomplete("bulletin_invalid:" + slot)
             _LOGGER.warning("TWC %s: bulletin %s is not CAP", slot, cap_url)
             return None
         self._bulletins[slot] = (event_dir, doc)

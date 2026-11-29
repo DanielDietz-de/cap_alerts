@@ -10,8 +10,6 @@ from typing import Any
 import aiohttp
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
@@ -29,11 +27,12 @@ from ..const import (
     CONF_TRACKER_ENTITY,
     CONFIG_FLOW_TIMEOUT,
     DEFAULT_WMO_FEED_SOURCE,
+    USER_AGENT,
     WMO_FEED_SOURCES,
     WMO_LANGUAGES,
     WMO_SOURCE_NAMES,
-    user_agent_for,
 )
+from ..providers.transport import async_get_clientsession
 from ..providers.wmo import (
     async_any_feed_available,
     async_authority_feed_available,
@@ -157,11 +156,11 @@ async def async_validate_options(
         else async_any_feed_available
     )
     source_id = str(entry.data.get(CONF_SOURCE_ID, "") or "").strip()
-    user_agent = user_agent_for(await async_get_instance_id(hass))
+    user_agent = USER_AGENT
     try:
         async with asyncio.timeout(CONFIG_FLOW_TIMEOUT):
             available = await check(
-                async_get_clientsession(hass), source_id, user_agent=user_agent
+                async_get_clientsession(hass, "wmo"), source_id, user_agent=user_agent
             )
     except (TimeoutError, aiohttp.ClientError, ValueError):
         available = False
@@ -183,7 +182,7 @@ class WMOFlowMixin(ScopedEntryFlowMixin):
         )
         if cached is not None:
             return cached
-        options = await fetch_wmo_sources(async_get_clientsession(self.hass))
+        options = await fetch_wmo_sources(async_get_clientsession(self.hass, "wmo"))
         if not options:
             options = sorted(WMO_SOURCE_NAMES.items(), key=lambda item: item[1])
         self._wmo_source_options_cache = options

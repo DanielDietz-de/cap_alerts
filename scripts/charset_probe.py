@@ -29,7 +29,9 @@ import urllib.error
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from xml.etree import ElementTree as ET
+
+from defusedxml import ElementTree as ET
+from public_http import public_urlopen
 
 REGISTRY = "https://severeweather.wmo.int/v2/json/sources.json"
 MIRROR = "https://severeweather.wmo.int/v2/cap-alerts/{source_id}/rss.xml"
@@ -52,7 +54,7 @@ XML_DECL = re.compile(rb"""^\s*<\?xml[^>]*encoding\s*=\s*["']([A-Za-z0-9._-]+)["
 def fetch(url: str, timeout: float = 30) -> tuple[int, str, bytes]:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with public_urlopen(req, timeout=timeout) as resp:
             return resp.status, resp.headers.get("Content-Type", ""), resp.read()
     except urllib.error.HTTPError as err:
         return err.code, "", b""

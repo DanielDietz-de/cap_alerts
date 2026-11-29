@@ -37,12 +37,13 @@ def check(expected: str | None = None) -> str:
     if expected is not None and version != expected:
         raise ValueError("Requested version differs from manifest version")
     reference = parse_version(pinned_core(ROOT / "requirements_smoke.txt"))
-    baseline = parse_version(pinned_core(ROOT / "requirements_test.txt"))
     floor = parse_version(hacs["homeassistant"])
     if release[:2] != reference[:2]:
         raise ValueError("Release family must match the smoke-tested HA Core family")
-    if floor > min(reference, baseline):
-        raise ValueError("Declared compatibility floor exceeds a tested HA Core")
+    if floor != reference:
+        raise ValueError(
+            "Declared production floor must match the security-audited reference Core"
+        )
     if not hacs.get("hide_default_branch") or not hacs.get("zip_release"):
         raise ValueError("Marketplace/HACS must install versioned ZIP releases")
     if hacs.get("filename") != "cap_alerts.zip":

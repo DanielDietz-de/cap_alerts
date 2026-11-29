@@ -54,6 +54,7 @@ from .cap_content_cache import CAPContentCache
 from .geometry import normalize_ring
 from .geosphere_conventions import CONVENTIONS as _CONVENTIONS
 from .gps import parse_gps
+from .quality import mark_incomplete
 
 _SENDER = "GeoSphere Austria"
 _SENDER_NAME = "GeoSphere Austria (Warn API)"
@@ -282,10 +283,13 @@ def parse_warnings(body: Any, lang: str) -> list[CAPAlert]:
     for warning in warnings:
         wprops = warning.get("properties") if isinstance(warning, dict) else None
         if not isinstance(wprops, dict):
+            mark_incomplete("warning_invalid")
             continue
         alert = _build_alert(wprops, municipality, geometry, web, lang)
         if alert is not None:
             alerts.append(alert)
+        else:
+            mark_incomplete("warning_invalid")
     return alerts
 
 

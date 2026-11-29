@@ -8,6 +8,7 @@ render them.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import re
 from collections.abc import Mapping
 from typing import Any
@@ -16,14 +17,13 @@ import aiohttp
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import AbortFlow
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
 from ..const import (
     CONF_COUNTRY,
     CONF_COUNTRY_ENTITY,
     CONF_GPS_LOC,
+    CONF_LOCATION_NAME,
     CONF_PROVIDER,
     CONF_PROVINCE,
     CONF_REGION_LABELS,
@@ -34,11 +34,13 @@ from ..const import (
     CONFIG_FLOW_TIMEOUT,
     HA_ONBOARDING_LATITUDE,
     HA_ONBOARDING_LONGITUDE,
+    LOCATION_PROVIDER,
     METEOALARM_COUNTRY_NAMES,
+    USER_AGENT,
     WMO_SOURCE_NAMES,
-    user_agent_for,
 )
 from ..providers import get_provider
+from ..providers.transport import async_get_clientsession
 from ..schema import vol
 
 _GPS_RE = re.compile(r"^-?\d+\.?\d*\s*,\s*-?\d+\.?\d*$")
@@ -79,6 +81,8 @@ def compute_scope_key(data: Mapping[str, Any]) -> str:
     move out of entry data.)
     """
     provider = str(data.get(CONF_PROVIDER, "")).strip()
+    if provider == LOCATION_PROVIDER:
+        return f"{provider}:{str(data.get(CONF_LOCATION_NAME, '')).casefold()}"
     parts: list[str] = [provider]
 
     def add(label: str, value: Any) -> None:
@@ -86,9 +90,13 @@ def compute_scope_key(data: Mapping[str, Any]) -> str:
             parts.extend((label, str(value).strip()))
 
     add("source", data.get(CONF_SOURCE_ID))
-    add("country_source", data.get(CONF_COUNTRY_ENTITY))
-    add("tracker", data.get(CONF_TRACKER_ENTITY))
-    add("gps", data.get(CONF_GPS_LOC))
+    for label, field in (
+        ("country_source", CONF_COUNTRY_ENTITY),
+        ("tracker", CONF_TRACKER_ENTITY),
+        ("gps", CONF_GPS_LOC),
+    ):
+        if value := data.get(field):
+            add(label, hashlib.sha256(str(value).encode()).hexdigest()[:24])
     zones = str(data.get(CONF_ZONE_ID, "") or "")
     add("zone", ",".join(sorted(z.strip() for z in zones.split(",") if z.strip())))
     add("province", data.get(CONF_PROVINCE))
@@ -132,14 +140,16 @@ class ScopedEntryFlowMixin(ConfigFlow):
         try:
             async with asyncio.timeout(CONFIG_FLOW_TIMEOUT):
                 return await provider.async_validate_config(
-                    async_get_clientsession(self.hass), data, user_agent=user_agent
+                    async_get_clientsession(self.hass, provider.name),
+                    data,
+                    user_agent=user_agent,
                 )
         except (TimeoutError, aiohttp.ClientError, ValueError):
             return "cannot_connect"
 
     async def _async_user_agent(self) -> str:
         """The User-Agent the coordinator sends, for requests made from a flow."""
-        return user_agent_for(await async_get_instance_id(self.hass))
+        return USER_AGENT
 
     @callback
     def _abort_if_scope_configured(self, key: str, allow: str | None = None) -> None:
@@ -275,14 +285,16 @@ def _tracker_schema(default: str | None = None) -> vol.Schema:
 
 def _compute_device_title(data: dict[str, Any]) -> str:
     """Derive entry title from config data."""
+    if data[CONF_PROVIDER] == LOCATION_PROVIDER:
+        return f"CAP Alerts {data[CONF_LOCATION_NAME]}"
     provider = data[CONF_PROVIDER].upper()
     if data[CONF_PROVIDER] == "wmo":
         source_id = data.get(CONF_SOURCE_ID, "unknown")
         source_name = WMO_SOURCE_NAMES.get(source_id, source_id)
         if CONF_GPS_LOC in data:
-            location = f"{source_name} ({data[CONF_GPS_LOC]})"
+            location = f"{source_name} (fixed location)"
         elif CONF_TRACKER_ENTITY in data:
-            location = f"{source_name} ({data[CONF_TRACKER_ENTITY].split('.')[-1]})"
+            location = f"{source_name} (mobile location)"
         else:
             location = source_name
     elif data[CONF_PROVIDER] == "gdacs":
@@ -290,19 +302,19 @@ def _compute_device_title(data: dict[str, Any]) -> str:
         # worldwide, so an entry with no location filter is fully configured
         # and must not fall through to the "Unknown" default.
         if CONF_TRACKER_ENTITY in data:
-            location = data[CONF_TRACKER_ENTITY].split(".")[-1]
+            location = "mobile location"
         else:
-            location = data.get(CONF_GPS_LOC, "Global")
+            location = "fixed location" if data.get(CONF_GPS_LOC) else "Global"
     elif CONF_COUNTRY_ENTITY in data:
         # MeteoAlarm fully-mobile mode: country follows a source entity, so
         # there is no static location — surface the tracker name as "auto".
-        location = f"auto: {data[CONF_TRACKER_ENTITY].split('.')[-1]}"
+        location = "auto: mobile location"
     elif CONF_ZONE_ID in data:
         location = data[CONF_ZONE_ID]
     elif CONF_GPS_LOC in data:
-        location = data[CONF_GPS_LOC]
+        location = "fixed location"
     elif CONF_TRACKER_ENTITY in data:
-        location = data[CONF_TRACKER_ENTITY].split(".")[-1]
+        location = "mobile location"
     elif CONF_PROVINCE in data:
         location = data[CONF_PROVINCE]
     elif CONF_REGIONS in data:

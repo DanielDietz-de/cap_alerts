@@ -608,7 +608,7 @@ async def test_documents_the_host_has_archived_are_withdrawn(caplog):
     archived = [r for r in records if "withdrawn" in r.getMessage()]
     assert [r.levelno for r in archived] == [logging.DEBUG]
     assert archive in archived[0].getMessage()
-    other = [r for r in records if "redirected to https://x/y.json" in r.getMessage()]
+    other = [r for r in records if "unexpected document redirect" in r.getMessage()]
     assert [r.levelno for r in other] == [logging.WARNING]
 
 

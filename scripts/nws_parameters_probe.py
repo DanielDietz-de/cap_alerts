@@ -17,6 +17,8 @@ import sys
 import urllib.request
 from collections import Counter
 
+from public_http import public_urlopen
+
 URL = "https://api.weather.gov/alerts/active"
 UA = "cap_alerts probe (https://github.com/seevee/cap_alerts; read-only vocabulary check)"
 
@@ -25,7 +27,7 @@ def main() -> int:
     req = urllib.request.Request(
         URL, headers={"User-Agent": UA, "Accept": "application/geo+json"}
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with public_urlopen(req, timeout=60) as resp:
         data = json.load(resp)
     features = data.get("features", [])
     params: Counter[str] = Counter()

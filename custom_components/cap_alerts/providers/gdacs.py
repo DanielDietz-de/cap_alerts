@@ -79,6 +79,7 @@ from .cap_content_cache import CAPContentCache
 from .gdacs_conventions import CONVENTIONS as _CONVENTIONS
 from .geometry import geometry_from_shapes
 from .gps import alert_polygons, parse_gps, point_in_polygon
+from .quality import mark_incomplete
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -596,6 +597,8 @@ class GDACSProvider:
         if not batches:
             detail = "; ".join(f"{u}: {why}" for u, why in failures.items())
             raise ProviderError(f"GDACS: no index available ({detail})")
+        if failures:
+            mark_incomplete("index_partial")
         for url, why in failures.items():
             if not self._index_warned.get(url):
                 _LOGGER.warning(
@@ -635,13 +638,19 @@ class GDACSProvider:
                             timeout=_GEOMETRY_FETCH_TIMEOUT,
                         )
             except TimeoutError:
+                if config.get(CONF_GPS_LOC):
+                    mark_incomplete("geometry_timeout")
                 unfinished.append(url)
                 return [], []
             if body is None:
+                if config.get(CONF_GPS_LOC):
+                    mark_incomplete("geometry_missing")
                 _LOGGER.warning("GDACS: geometry fetch failed for %s", url)
                 return [], []
             shapes = _shapes_from_geojson(body)
             if not shapes[0] and not shapes[1]:
+                if config.get(CONF_GPS_LOC):
+                    mark_incomplete("geometry_missing")
                 # HTTP 200 with an HTML body is how GDACS says "no such file",
                 # so this is a normal miss for a hazard type that publishes no
                 # geometry rather than a fault. The alert still ships, geocode-

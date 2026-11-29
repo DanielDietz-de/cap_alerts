@@ -8,9 +8,9 @@ its own sensor. The state is a normalized severity, the attributes are the
 alert's [CAP 1.2](https://docs.oasis-open.org/emergency/cap/v1.2/CAP-v1.2.html)
 fields. An automation picks a location and a severity in the editor and fires
 when an alert is issued, escalates, ends or comes into effect. The events
-underneath are on the bus for anything else. Home Assistant 2026.9.0 or newer.
+underneath are on the bus for anything else. Home Assistant 2026.11.3 or newer.
 
-[![One entry's alert entities on its device page, the six CAP Alerts triggers in the automation editor, and one of them configured with a device as target and a severity floor](https://raw.githubusercontent.com/seevee/cap_alerts/main/docs/img/hero-adaptive.svg)](https://raw.githubusercontent.com/seevee/cap_alerts/main/docs/img/hero-light.webp)
+[![One entry's alert entities on its device page, the six CAP Alerts triggers in the automation editor, and one of them configured with a device as target and a severity floor](docs/img/hero-adaptive.svg)](docs/img/hero-light.webp)
 
 *An entry's alert entities, the integration's triggers in the automation
 editor, and one configured: a location as target, a severity as the floor. Home
@@ -94,7 +94,7 @@ warning apps or Cell Broadcast.
 Releases of this fork use **YYYY.M.PATCH**, aligned with the reference
 Home Assistant Core release family; PATCH is the fork's own sequential
 release number, not the Home Assistant patch. The first release is
-`2026.11.1` (reference Core 2026.11.3, minimum Core 2026.9.0).
+`2026.11.1` (reference Core 2026.11.3, minimum Core 2026.11.3).
 Marketplace/HACS installs the named GitHub release `v2026.11.1` and its
 `cap_alerts.zip` asset; the default branch is hidden. See
 [Release policy](docs/fork-release-policy.md).
@@ -120,7 +120,7 @@ second one, and a way to automate on it.
 
 ## Installation
 
-Requires Home Assistant 2026.9.0 or newer.
+Requires Home Assistant 2026.11.3 or newer.
 
 **HACS or the Marketplace.** CAP Alerts is in the HACS default store. From
 Home Assistant 2026.11 that store is built in as the Marketplace, so on
@@ -205,6 +205,21 @@ is Zhangjiakou. It exists for sources with no per-alert geometry and no region
 picker, notably WMO's `cn-cma-xx`, where `13` cuts a country-wide entry from
 about 234 alerts to 28. Code lengths vary within a scheme, so prefer the
 leading digits over a full code.
+
+## Location status for overlays
+
+Create the fixed-location DWD and BBK entries first. Add another CAP Alerts
+entry, choose **Location status**, assign a name and explicitly select all
+required sources covering the same location. The aggregate is local, independent
+of a particular dashboard and has no additional network polling.
+
+Only state `clear` together with `all_clear: true`, `coverage: complete`
+and an unexpired `fresh_until` means verified all-clear. A failed BBK channel,
+missing entry or stale feed cannot turn the overlay green. A known warning
+remains visible during a partial outage.
+
+See [the versioned overlay contract](docs/location-status.md),
+[privacy and operation](docs/privacy.md) and [security reporting](SECURITY.md).
 
 ## Entities
 
@@ -386,7 +401,7 @@ The companion
 [Weather Alerts Card](https://github.com/seevee/weather_alerts_card) renders
 severity, progress bars, expandable details and an affected-area map.
 
-[![Alerts rendered by the companion Weather Alerts Card](https://raw.githubusercontent.com/seevee/weather_alerts_card/main/img/hero-adaptive.svg)](https://github.com/seevee/weather_alerts_card)
+[Companion Weather Alerts Card screenshots](https://github.com/seevee/weather_alerts_card)
 
 [HA Alert Card](https://github.com/DTekNO/ha-alert-card) is a compact list
 alternative. Its `device:` source follows the alert entities as they come and

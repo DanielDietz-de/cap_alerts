@@ -13,7 +13,8 @@
           "au": "Australia (state fire and emergency services)",
           "geosphere": "GeoSphere Austria",
           "twc": "U.S. Tsunami Warning Centers",
-          "dwd": "DWD (Germany)"
+          "dwd": "DWD (Germany)",
+          "location_status": "Location status"
         }
       },
       "nws": {
@@ -308,7 +309,8 @@
           "reconfigure_au": "Australia (state fire and emergency services)",
           "reconfigure_geosphere": "GeoSphere Austria",
           "reconfigure_twc": "U.S. Tsunami Warning Centers",
-          "reconfigure_dwd": "DWD (Germany)"
+          "reconfigure_dwd": "DWD (Germany)",
+          "reconfigure_location_status": "Location status"
         }
       },
       "reconfigure_nws": {
@@ -660,6 +662,22 @@
         "data_description": {
           "zone_id": "Nine-digit official DWD WARNCELLID, municipality, district, inland lake or coastal region."
         }
+      },
+      "location_status": {
+        "title": "Location status",
+        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "data": {
+          "location_name": "Location name",
+          "location_sources": "Required source entries"
+        }
+      },
+      "reconfigure_location_status": {
+        "title": "Location status",
+        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "data": {
+          "location_name": "Location name",
+          "location_sources": "Required source entries"
+        }
       }
     },
     "error": {
@@ -679,7 +697,8 @@
       "unknown_country_feed": "MeteoAlarm no longer publishes a feed for this country. Pick another, or report it so the country list can be updated.",
       "unknown_wmo_source": "The WMO registry has no source under this ID, and the mirror does not serve one either. Pick one from the list, or check the ID against severeweather.wmo.int.",
       "unknown_zone": "No such NWS zone. The format is right, but the National Weather Service does not publish a zone with that ID — check it at weather.gov/zones.",
-      "dwd_unknown_location": "DWD could not find a warning cell for this location."
+      "dwd_unknown_location": "DWD could not find a warning cell for this location.",
+      "invalid_location_sources": "Choose a name and at least one valid fixed source (maximum 12)."
     },
     "abort": {
       "already_configured": "This location is already set up. Reconfigure the existing entry instead of adding a second one for the same scope.",
@@ -721,6 +740,9 @@
     "error": {
       "authority_feed_unavailable": "No feed for this source could be fetched right now. SWIC has retired its mirror for nearly every source, so the weather service's own feed is the one that has to answer. Try again later, or keep the current feed source.",
       "invalid_geocode_prefix": "Invalid area code prefix. Use a comma-separated list of codes made up of letters, digits, and : _ . - (max 32 characters each)."
+    },
+    "abort": {
+      "location_reconfigure_only": "Use Reconfigure to change required sources."
     }
   },
   "entity": {
@@ -740,6 +762,15 @@
       },
       "last_updated": {
         "name": "Last updated"
+      },
+      "source_health": {
+        "name": "Source health"
+      },
+      "last_successful_poll": {
+        "name": "Last successful poll"
+      },
+      "location_status": {
+        "name": "Location status"
       }
     }
   },

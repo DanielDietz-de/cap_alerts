@@ -8,7 +8,8 @@
           "eccc": "加拿大环境部 (ECCC)",
           "meteoalarm": "MeteoAlarm (欧洲)",
           "wmo": "世界气象组织 (WMO) 恶劣天气",
-          "dwd": "DWD（德国气象局）"
+          "dwd": "DWD（德国气象局）",
+          "location_status": "Location status"
         }
       },
       "nws": {
@@ -183,7 +184,8 @@
           "reconfigure_eccc": "加拿大环境部 (ECCC)",
           "reconfigure_meteoalarm": "MeteoAlarm (欧洲)",
           "reconfigure_wmo": "世界气象组织 (WMO) 恶劣天气",
-          "reconfigure_dwd": "DWD（德国气象局）"
+          "reconfigure_dwd": "DWD（德国气象局）",
+          "reconfigure_location_status": "Location status"
         }
       },
       "reconfigure_nws": {
@@ -420,6 +422,22 @@
         "data_description": {
           "zone_id": "九位 DWD 官方 WARNCELLID。"
         }
+      },
+      "location_status": {
+        "title": "Location status",
+        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "data": {
+          "location_name": "Location name",
+          "location_sources": "Required source entries"
+        }
+      },
+      "reconfigure_location_status": {
+        "title": "Location status",
+        "description": "Select every required fixed warning source that covers the same location. A missing or stale source prevents an all-clear.",
+        "data": {
+          "location_name": "Location name",
+          "location_sources": "Required source entries"
+        }
       }
     },
     "error": {
@@ -432,7 +450,8 @@
       "cannot_fetch_regions": "无法加载该国的区域。请重试或选择其他过滤模式。",
       "no_regions_selected": "请至少选择一个区域。",
       "invalid_geocode_prefix": "区域代码前缀无效。请输入以逗号分隔的代码列表，仅可包含字母、数字以及 : _ . - （每个最多 32 个字符）。",
-      "dwd_unknown_location": "DWD 未找到此位置的预警区域。"
+      "dwd_unknown_location": "DWD 未找到此位置的预警区域。",
+      "invalid_location_sources": "Choose a name and at least one valid fixed source (maximum 12)."
     },
     "abort": {
       "reconfigure_successful": "配置更新成功。",
@@ -467,6 +486,9 @@
     "error": {
       "authority_feed_unavailable": "目前无法获取该数据源的任何馈送。SWIC 已停止几乎所有数据源的镜像，因此必须由气象部门自行发布的馈送提供数据。请稍后重试，或保留当前的馈送来源。",
       "invalid_geocode_prefix": "区域代码前缀无效。请使用以逗号分隔的代码列表，仅可包含字母、数字以及 : _ . - （每个最多 32 个字符）。"
+    },
+    "abort": {
+      "location_reconfigure_only": "Use Reconfigure to change required sources."
     }
   },
   "entity": {
@@ -486,6 +508,15 @@
       },
       "last_updated": {
         "name": "最后更新时间"
+      },
+      "source_health": {
+        "name": "Source health"
+      },
+      "last_successful_poll": {
+        "name": "Last successful poll"
+      },
+      "location_status": {
+        "name": "Location status"
       }
     }
   }

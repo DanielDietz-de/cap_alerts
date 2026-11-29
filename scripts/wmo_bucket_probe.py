@@ -22,7 +22,9 @@ import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from xml.etree import ElementTree as ET
+
+from defusedxml import ElementTree as ET
+from public_http import public_urlopen
 
 REGISTRY = "https://severeweather.wmo.int/v2/json/sources.json"
 BUCKET = "https://cap-sources.s3.amazonaws.com/"
@@ -32,7 +34,7 @@ UA = "cap_alerts-wmo-bucket-probe/1 (read-only; github.com/seevee/cap_alerts)"
 def fetch(url: str, timeout: float = 20) -> tuple[int, dict[str, str], str]:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with public_urlopen(req, timeout=timeout) as resp:
             return (
                 resp.status,
                 dict(resp.headers),

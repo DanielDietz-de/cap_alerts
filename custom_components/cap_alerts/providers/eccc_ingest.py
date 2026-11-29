@@ -16,7 +16,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import aiohttp
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util.ssl import client_context
 
 from ..const import (
@@ -47,6 +46,8 @@ from .eccc import (
     doc_matches_region,
 )
 from .naad_stream import NAADStreamClient
+from .quality import capture_issues, current_issues
+from .transport import async_get_clientsession
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -272,7 +273,7 @@ class NAADIngest:
             try:
                 async with asyncio.timeout(self._host.timeout):
                     docs = await provider.async_fetch_docs(
-                        async_get_clientsession(self._host.hass),
+                        async_get_clientsession(self._host.hass, "eccc"),
                         config,
                         options,
                         cap_content_cache=self._host.cap_content_cache,
@@ -290,7 +291,8 @@ class NAADIngest:
                 list(self._live_docs.values()), **self._build_kwargs(config, options)
             )
             data = await self._host.async_apply(alerts, fetched=True)
-        self.last_update_success_time = datetime.now(timezone.utc)
+        if not current_issues():
+            self.last_update_success_time = datetime.now(timezone.utc)
         return data
 
     async def async_ingest_docs(self, docs: list[CAPDoc]) -> None:
@@ -345,7 +347,8 @@ class NAADIngest:
             return
         try:
             config, options = self._host.resolve_scope()
-            data = await self.async_backfill(config, options)
+            with capture_issues():
+                data = await self.async_backfill(config, options)
         except ProviderError as err:
             if not self._stream_backfill_warned:
                 _LOGGER.warning(
@@ -450,7 +453,7 @@ class NAADIngest:
         try:
             async with asyncio.timeout(self._host.timeout):
                 results = await provider.async_fetch_docs_by_reference(
-                    async_get_clientsession(self._host.hass),
+                    async_get_clientsession(self._host.hass, "eccc"),
                     references,
                     cap_content_cache=self._host.cap_content_cache,
                     user_agent=self._host.user_agent,

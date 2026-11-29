@@ -60,8 +60,10 @@ import contextlib
 import json
 import ssl
 import sys
-import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+
+from defusedxml import ElementTree as ET
+from public_http import public_stream
 
 try:
     from naad_feed_diff import NEW_HOST, OLD_HOST, Feed, FetchError, fetch
@@ -307,7 +309,7 @@ async def stream_loop(
     backoff = float(BACKOFF_MIN_S)
     while True:
         try:
-            reader, writer = await asyncio.open_connection(host, port, ssl=context)
+            reader, writer = await public_stream(host, port, context)
         except asyncio.CancelledError:
             raise
         except Exception as err:  # noqa: BLE001 - transient connect failure

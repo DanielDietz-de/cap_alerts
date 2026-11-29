@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Set as AbstractSet
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -18,12 +18,24 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
-from .const import CONF_PROVIDER, INCIDENT_DEVICE_CLASS, PLATFORM_VERSION
+from .const import (
+    CONF_LOCATION_SOURCES,
+    CONF_PROVIDER,
+    INCIDENT_DEVICE_CLASS,
+    LOCATION_PROVIDER,
+    PLATFORM_VERSION,
+)
 from .coordinator import AlertsDataUpdateCoordinator
+from .location import location_device, location_snapshot, source_health
 from .model import CAPAlert
 from .normalize import count_by_onset
 from .payload import UNRECORDED_ATTRIBUTES, fit_to_budget
@@ -35,7 +47,7 @@ PARALLEL_UPDATES = 0
 
 def _short_hash(unique_id: str) -> str:
     """Return the 8-char SHA-1 prefix used to disambiguate entity IDs (RFC §2.2)."""
-    return hashlib.sha1(unique_id.encode()).hexdigest()[:8]
+    return hashlib.sha1(unique_id.encode(), usedforsecurity=False).hexdigest()[:8]
 
 
 def _alert_object_id(unique_id: str, event: str) -> str:
@@ -64,11 +76,19 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up CAP Alerts sensor entities."""
+    if entry.data.get(CONF_PROVIDER) == LOCATION_PROVIDER:
+        async_add_entities([LocationStatusSensor(entry)])
+        return
     coordinator: AlertsDataUpdateCoordinator = entry.runtime_data
 
     # Static diagnostic sensors
     async_add_entities(
-        [CountSensor(coordinator, entry), LastUpdatedSensor(coordinator, entry)]
+        [
+            CountSensor(coordinator, entry),
+            LastUpdatedSensor(coordinator, entry),
+            SourceHealthSensor(coordinator, entry),
+            LastSuccessfulPollSensor(coordinator, entry),
+        ]
     )
 
     # Dynamic alert entities
@@ -178,6 +198,10 @@ class CountSensor(_CAPAlertsEntity):
     ) -> None:
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_count"
+
+    @property
+    def available(self) -> bool:
+        return super().available and not getattr(self.coordinator, "poll_issues", ())
 
     @property
     def native_value(self) -> int:
@@ -346,3 +370,113 @@ class AlertEntity(_CAPAlertsEntity):
         attrs = a.to_attributes()
         attrs["incident_platform_version"] = PLATFORM_VERSION
         return fit_to_budget(attrs)
+
+
+class SourceHealthSensor(_CAPAlertsEntity):
+    """Health stays readable even when the provider itself is unavailable."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "source_health"
+    _attr_available = True
+
+    def __init__(
+        self, coordinator: AlertsDataUpdateCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_source_health"
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> str:
+        return str(self.extra_state_attributes["status"])
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return source_health(self.coordinator, datetime.now(timezone.utc))
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_interval(
+                self.hass, self._check_expiry, timedelta(seconds=15)
+            )
+        )
+
+    @callback
+    def _check_expiry(self, _now: datetime) -> None:
+        self.async_write_ha_state()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        super()._handle_coordinator_update()
+        async_dispatcher_send(self.hass, "cap_alerts_source_updated")
+
+
+class LastSuccessfulPollSensor(_CAPAlertsEntity):
+    """Only complete polls advance this timestamp."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "last_successful_poll"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(
+        self, coordinator: AlertsDataUpdateCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_last_successful_poll"
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.coordinator.last_update_success_time
+
+
+class LocationStatusSensor(SensorEntity):
+    """Local, explicitly configured aggregation for dashboards and overlays."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_translation_key = "location_status"
+    _unrecorded_attributes = frozenset({"alerts", "sources"})
+
+    def __init__(self, entry: ConfigEntry) -> None:
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_location_status"
+        self._attr_device_info = location_device(entry)
+        self._attr_native_value = "unknown"
+        self._attr_extra_state_attributes = {"schema_version": 1, "all_clear": False}
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._refresh(datetime.now(timezone.utc))
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, "cap_alerts_source_updated", self._source_updated
+            )
+        )
+        self.async_on_remove(
+            async_track_time_interval(self.hass, self._refresh, timedelta(seconds=15))
+        )
+
+    @callback
+    def _source_updated(self) -> None:
+        self._refresh(datetime.now(timezone.utc))
+
+    @callback
+    def _refresh(self, now: datetime) -> None:
+        state, attrs = location_snapshot(
+            self.hass, self._entry.data[CONF_LOCATION_SOURCES], now
+        )
+        if (
+            state != self._attr_native_value
+            or attrs != self._attr_extra_state_attributes
+        ):
+            self._attr_native_value = state
+            self._attr_extra_state_attributes = attrs
+            self.async_write_ha_state()

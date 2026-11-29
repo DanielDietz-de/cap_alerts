@@ -23,6 +23,7 @@ from .cap_content_cache import CAPContentCache
 from .nws_conventions import CONVENTIONS as _CONVENTIONS
 from .nws_conventions import NWS_MARINE_UGC_PREFIXES as _NWS_MARINE_UGC_PREFIXES
 from .nws_conventions import _parse_vtec
+from .quality import mark_incomplete
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -337,6 +338,8 @@ class NWSProvider:
             pagination = data.get("pagination", {})
             url = pagination.get("next")
             follows += 1
+        if url:
+            mark_incomplete("pagination_limit")
 
         # Test and Exercise products go before the re-issue merge and the
         # store's reference matching, so a drill cannot fold into, end, or
@@ -431,8 +434,9 @@ class NWSProvider:
         url = f"{NWS_ALL_BASE}?message_type=cancel&{scope}&start={since}"
         try:
             data = await self._fetch_page(session, url, user_agent=user_agent)
-        except (ProviderError, aiohttp.ClientError, TimeoutError) as err:
-            _LOGGER.debug("nws: cancellation lookup failed, retaining alerts: %s", err)
+        except (ProviderError, aiohttp.ClientError, TimeoutError):
+            mark_incomplete("cancellation_lookup_failed")
+            _LOGGER.debug("nws: cancellation lookup failed, retaining alerts")
             return []
 
         out: list[CAPAlert] = []
@@ -498,4 +502,6 @@ class NWSProvider:
             detail = data.get("detail", "")
             raise ProviderError(f"NWS API returned {problem_type}: {detail}")
 
+        if not isinstance(data.get("features"), list):
+            mark_incomplete("feed_invalid_features")
         return data

@@ -59,7 +59,11 @@ async def run():
             async def validate(self, *args, **kwargs):
                 return None
 
+            warning = True
+
             async def fetch(self, *args, **kwargs):
+                if not warning:
+                    return []
                 return [
                     model.CAPAlert(
                         id="smoke",
@@ -107,6 +111,88 @@ async def run():
                     s.entity_id.endswith("_alert_count") and s.state == "1"
                     for s in hass.states.async_all()
                 )
+                bbk = importlib.import_module(
+                    "custom_components.cap_alerts.providers.bbk"
+                )
+                quality = importlib.import_module(
+                    "custom_components.cap_alerts.providers.quality"
+                )
+                partial = False
+
+                async def fetch_bbk(self, *args, **kwargs):
+                    if partial:
+                        quality.mark_incomplete("index:mowas")
+                    return []
+
+                with (
+                    patch.object(bbk.BBKProvider, "async_validate_config", validate),
+                    patch.object(bbk.BBKProvider, "async_fetch", fetch_bbk),
+                ):
+                    r = await hass.config_entries.flow.async_init(
+                        "cap_alerts", context={"source": "user"}
+                    )
+                    for step in ("bbk", "bbk_region"):
+                        r = await hass.config_entries.flow.async_configure(
+                            r["flow_id"], {"next_step_id": step}
+                        )
+                    r = await hass.config_entries.flow.async_configure(
+                        r["flow_id"], {"zone_id": "051110000000"}
+                    )
+                    assert r["type"] == "create_entry", r
+                    await hass.async_block_till_done()
+                    b = r["result"]
+                    r = await hass.config_entries.flow.async_init(
+                        "cap_alerts", context={"source": "user"}
+                    )
+                    r = await hass.config_entries.flow.async_configure(
+                        r["flow_id"], {"next_step_id": "location_status"}
+                    )
+                    r = await hass.config_entries.flow.async_configure(
+                        r["flow_id"],
+                        {
+                            "location_name": "Smoke",
+                            "location_sources": [entry.entry_id, b.entry_id],
+                        },
+                    )
+                    assert r["type"] == "create_entry", r
+                    await hass.async_block_till_done()
+                    location = r["result"]
+
+                    def overlay():
+                        return next(
+                            state
+                            for state in hass.states.async_all()
+                            if state.entity_id.endswith("_location_status")
+                        )
+
+                    assert overlay().state == "warning"
+                    warning = False
+                    await entry.runtime_data.async_refresh()
+                    await hass.async_block_till_done()
+                    assert overlay().state == "clear", overlay()
+                    success = b.runtime_data.last_update_success_time
+                    partial = True
+                    await b.runtime_data.async_refresh()
+                    await hass.async_block_till_done()
+                    assert overlay().state == "degraded", overlay()
+                    assert overlay().attributes["all_clear"] is False
+                    assert overlay().attributes["active_count"] == 0
+                    assert b.runtime_data.last_update_success_time == success
+                    assert any(
+                        state.entity_id.endswith("bbk_alert_count")
+                        and state.state == "unavailable"
+                        for state in hass.states.async_all()
+                    )
+                    partial = False
+                    await b.runtime_data.async_refresh()
+                    await hass.async_block_till_done()
+                    assert overlay().state == "clear", overlay()
+                    print(
+                        "PASS location aggregation, BBK partial outage, last-success clock and recovery",
+                        flush=True,
+                    )
+                    assert await hass.config_entries.async_unload(location.entry_id)
+                    assert await hass.config_entries.async_unload(b.entry_id)
                 assert await hass.config_entries.async_unload(entry.entry_id)
             print(
                 f"PASS HA {__version__} config flow, setup, alert entity, unload",

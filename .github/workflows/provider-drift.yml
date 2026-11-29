@@ -1,112 +1,23 @@
-# Daily, probe the live provider feeds (scripts/feed_vocab_probe.py) and
-# surface anything that changed under us as a provider-drift issue. Two
-# checks share the run. The feeds' vocabulary is diffed against the committed
-# baseline: born from issue #172, where ECCC's freeform threat-area polygons
-# were visible in the feed as new vocabulary for twelve days before a user
-# report landed. And the two WMO mirror feeds SWIC kept after retiring the
-# rest (#333) are asked whether they still answer: the day one 404s, the
-# mirror leg can come out of the integration, and that files here too.
-name: Provider drift
-
+name: Provider drift (manual)
 on:
   workflow_dispatch:
-  schedule:
-    # Daily, off the hour to dodge the top-of-hour crunch. Each feed shows
-    # only a window (NAAD keeps 48 h; NWS is read over the same 48 h via its
-    # historical query; the rest show what is live now), and twice a week
-    # left a 48 h hole every weekend in which a rare product, a tornado
-    # warning's wireless-alerting parameters (#184), was never seen.
-    - cron: "43 13 * * *"
-
 permissions:
   contents: read
-  issues: write
-
-# One run at a time. The job finds the open provider-drift issue and then
-# creates or comments, so a manual dispatch overlapping the schedule could
-# have both runs miss the issue and file two. A queued run waits instead, and
-# a run still pending when another queues is dropped, which loses nothing:
-# every run probes the same live feeds.
-concurrency:
-  group: provider-drift
-  cancel-in-progress: false
-
 jobs:
   probe:
     runs-on: ubuntu-latest
-    name: Probe provider feeds
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.14"
-      - name: Run probe
-        id: probe
-        # Stdlib-only script; no dependencies to install. Capture the exit
-        # code instead of failing here so the report still becomes an issue.
+      - name: Probe reviewed public warning feeds (private local output only)
         run: |
-          set +e
-          python scripts/feed_vocab_probe.py --report-file drift.md
-          echo "code=$?" >> "$GITHUB_OUTPUT"
-          if [ -f drift.md ]; then cat drift.md >> "$GITHUB_STEP_SUMMARY"; fi
-      - name: Open or update the drift issue
-        if: hashFiles('drift.md') != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # One rolling issue: append to the open provider-drift issue if there
-        # is one, otherwise open it. Closing the issue acknowledges the batch;
-        # the next drift opens a fresh one.
-        #
-        # Drift is measured against the committed baseline, so a token stays
-        # drift until its baseline PR merges. A run whose report only repeats
-        # tokens already on the open issue does not comment; a probe failure
-        # always does.
-        run: |
-          gh label create provider-drift \
-            --color D93F0B \
-            --description "A provider feed changed under us: new vocabulary, or a WMO mirror feed retired" \
-            || true
-          existing=$(gh issue list --label provider-drift --state open \
-            --json number --jq '.[0].number // empty')
-          if [ -z "$existing" ]; then
-            gh issue create \
-              --title "Provider feed drift" \
-              --label provider-drift \
-              --body-file drift.md
-            exit 0
-          fi
-          # "provider<TAB>token" per vocabulary token in a report. Token
-          # lines are "  - `token` in N alerts: `id`, ..." (only the first
-          # span is the token) or, in reports older than #184,
-          # "- **bucket**: `a`, `b`".
-          tokens() {
-            awk '
-              /^### / { provider = $2 }
-              /^- \*\*/ || /^  - `/ {
-                line = $0
-                while (match(line, /`[^`]+`/)) {
-                  print provider "\t" substr(line, RSTART + 1, RLENGTH - 2)
-                  if (line ~ /^  - `/) break
-                  line = substr(line, RSTART + RLENGTH)
-                }
-              }' "$@" | sort -u
+          python -m pip install defusedxml==0.7.1
+          python scripts/feed_vocab_probe.py --report-file "$RUNNER_TEMP/drift.md" > "$RUNNER_TEMP/probe.log" 2>&1 || {
+            echo "Provider drift or source error detected; review with the local maintenance probe."
+            exit 1
           }
-          {
-            gh issue view "$existing" --json body --jq '.body'
-            gh issue view "$existing" --json comments --jq '.comments[].body'
-          } > reported.md
-          tokens reported.md > reported.txt
-          tokens drift.md > found.txt
-          if grep -q '^### Probe failures' drift.md \
-            || [ -n "$(comm -13 reported.txt found.txt)" ]; then
-            gh issue comment "$existing" --body-file drift.md
-          else
-            echo "every token in the report is already on #$existing; not commenting"
-          fi
-      - name: Fail on probe error
-        # Exit 1 is drift (now filed as an issue — the job stays green);
-        # exit 2 means a provider could not be probed at all.
-        if: steps.probe.outputs.code != '0' && steps.probe.outputs.code != '1'
-        run: |
-          echo "probe exited ${{ steps.probe.outputs.code }}"
-          exit 1

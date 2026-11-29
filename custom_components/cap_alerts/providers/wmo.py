@@ -67,6 +67,7 @@ from .cap import (
 from .cap_content_cache import CAPContentCache
 from .geometry import geometry_from_shapes, points_from_circles
 from .gps import alert_polygons, parse_gps, point_in_polygon
+from .quality import mark_incomplete
 from .revalidate import FeedStatusError, FeedValidators, fetch_feed_text
 from .wmo_conventions import CONVENTIONS as _CONVENTIONS
 
@@ -271,7 +272,12 @@ def _parse_feed_links(
     root = ET.fromstring(xml_text)
     if root.tag == f"{{{_ATOM_NS}}}feed":
         hrefs = (_atom_entry_href(e) for e in root.findall(f"{{{_ATOM_NS}}}entry"))
-        return [href for href in hrefs if href]
+        atom_links = list(hrefs)
+        if any(not link for link in atom_links):
+            mark_incomplete("feed_item_missing_link")
+        return [href for href in atom_links if href]
+    if root.tag != "rss" or root.find("channel") is None:
+        mark_incomplete("feed_invalid_envelope")
     items = list(root.iter("item"))
     # Optional area-code gate, applied before any CAP body is fetched. Returns
     # None whenever the guid cannot answer the question, in which case every
@@ -283,6 +289,7 @@ def _parse_feed_links(
             continue
         link = item.findtext("link")
         if not (link and link.strip()):
+            mark_incomplete("feed_item_missing_link")
             continue
         expires = _item_expires(item)
         if expires is not None and expires < cutoff:
@@ -805,6 +812,7 @@ class WMOProvider:
                     err,
                 )
                 self._stand_in_warned = True
+            mark_incomplete("index_cached_after_failure")
             return list(last.links)
         links = _links_from_feed(text, geocode_prefixes)
         if feed == FEED_AUTHORITY:
@@ -960,7 +968,20 @@ class WMOProvider:
                     now=now,
                 )
             except ProviderError as err:
-                failures.append(f"{feed} feed ({url}): {err}")
+                if not (
+                    beside_another
+                    and isinstance(err, FeedStatusError)
+                    and err.status == 404
+                ):
+                    mark_incomplete("feed:" + feed)
+                detail = (
+                    f"HTTP {err.status}"
+                    if isinstance(err, FeedStatusError)
+                    else "failed to parse feed"
+                    if str(err).startswith("failed to parse feed")
+                    else type(err).__name__
+                )
+                failures.append(f"{feed} feed failed: {detail}")
                 if (
                     beside_another
                     and isinstance(err, FeedStatusError)
@@ -1017,12 +1038,14 @@ class WMOProvider:
         seen_identifiers: set[str] = set()
         for cap_url, body in zip(cap_urls, bodies):
             if body is None:
+                mark_incomplete("document_missing")
                 # The cache already warned, once per URL; this line only ties
                 # the miss to the source for anyone reading at debug.
                 _LOGGER.debug("WMO %s: CAP fetch failed for %s", source_id, cap_url)
                 continue
             doc = await loop.run_in_executor(None, parse_cap_alert, body)
-            if doc is None:
+            if doc is None or not doc.identifier:
+                mark_incomplete("document_invalid")
                 continue
             if doc.identifier:
                 if doc.identifier in seen_identifiers:

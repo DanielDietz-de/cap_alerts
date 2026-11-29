@@ -135,7 +135,7 @@ def test_unresolvable_tracker_failure_does_not_name_the_entity(caplog):
     with caplog.at_level("WARNING"), pytest.raises(UpdateFailed) as err:
         coord._resolve_config()
     assert str(err.value) == "nws: tracker has no location"
-    assert "device_tracker.janes_phone" in caplog.text
+    assert "device_tracker.janes_phone" not in caplog.text
 
 
 def test_unresolvable_tracker_warns_once_per_failure_streak(caplog):

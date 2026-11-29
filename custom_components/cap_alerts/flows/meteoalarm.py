@@ -7,7 +7,6 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -32,6 +31,7 @@ from ..const import (
 )
 from ..providers import ProviderError
 from ..providers.meteoalarm import fetch_regions_for_country
+from ..providers.transport import async_get_clientsession
 from ..schema import vol
 from .common import (
     OptionsSchema,
@@ -352,7 +352,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
 
         try:
             regions = await fetch_regions_for_country(
-                async_get_clientsession(self.hass),
+                async_get_clientsession(self.hass, "meteoalarm"),
                 country,
                 language=_picker_language(self.hass),
                 user_agent=await self._async_user_agent(),
@@ -544,7 +544,7 @@ class MeteoAlarmFlowMixin(ScopedEntryFlowMixin):
 
         try:
             regions = await fetch_regions_for_country(
-                async_get_clientsession(self.hass),
+                async_get_clientsession(self.hass, "meteoalarm"),
                 country,
                 language=_picker_language(self.hass, entry),
                 user_agent=await self._async_user_agent(),

@@ -107,6 +107,7 @@ from .cap import (
 from .cap_content_cache import CAPContentCache, Redirected
 from .geometry import geometry_from_polygons
 from .gps import alert_polygons, parse_gps, point_in_polygon
+from .quality import mark_incomplete
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -430,16 +431,33 @@ class BBKProvider:
         failures: dict[str, str] = {}
         for url, payload in zip(urls, payloads):
             if isinstance(payload, BaseException):
-                failures[url] = str(payload)
+                mark_incomplete("index:" + ("dashboard" if ars else url.split("/")[-2]))
+                failures[url] = (
+                    str(payload)
+                    if isinstance(payload, ProviderError)
+                    else type(payload).__name__
+                )
                 continue
             self._index_warned[url] = False
+            if not isinstance(payload, list) or any(
+                not isinstance(row, dict)
+                or not isinstance(row.get("id"), str)
+                or not row["id"].strip()
+                for row in payload
+            ):
+                mark_incomplete(
+                    "index_format:" + ("dashboard" if ars else url.split("/")[-2])
+                )
             entries.extend(_parse_index(payload, expires_key=expires_key))
         # One channel index failing leaves the others authoritative for their
         # own alerts; all of them failing leaves nothing to tell an outage from
         # a quiet day, and the coordinator must not read that as every alert
         # ending.
         if len(failures) == len(urls):
-            detail = "; ".join(f"{url}: {err}" for url, err in failures.items())
+            detail = "; ".join(
+                f"{'dashboard' if ars else url.split('/')[-2]}: {err}"
+                for url, err in failures.items()
+            )
             raise ProviderError(f"BBK: no index available ({detail})")
         for url, err in failures.items():
             if not self._index_warned.get(url):
@@ -484,17 +502,21 @@ class BBKProvider:
                         revalidate=True,
                     )
                 except Redirected as redirect:
-                    if "/archive/" in redirect.location:
+                    if redirect.location.startswith(
+                        ("/api31/archive/", "https://warnung.bund.de/api31/archive/")
+                    ):
                         _LOGGER.debug(
                             "BBK: %s is withdrawn (archived at %s); dropped",
                             url,
                             redirect.location,
                         )
                     else:
-                        _LOGGER.warning("BBK: document %s; dropped", redirect)
+                        mark_incomplete("document_redirect")
+                        _LOGGER.warning("BBK: unexpected document redirect")
                     return None
             if body is None:
-                _LOGGER.warning("BBK: document fetch failed for %s", url)
+                mark_incomplete("document_missing")
+                _LOGGER.warning("BBK: document fetch failed")
             return body
 
         # (c) The documents.
@@ -510,11 +532,13 @@ class BBKProvider:
             try:
                 payload = json.loads(body)
             except ValueError:
-                _LOGGER.warning("BBK: document is not JSON: %s", url)
+                mark_incomplete("document_invalid")
+                _LOGGER.warning("BBK: document is not JSON")
                 continue
             doc = cap_doc_from_json(payload)
-            if doc is None:
-                _LOGGER.warning("BBK: document is not a CAP alert: %s", url)
+            if doc is None or not doc.identifier:
+                mark_incomplete("document_invalid")
+                _LOGGER.warning("BBK: document is not a CAP alert")
                 continue
             if not admits_status(doc.status, include_tests=include_tests):
                 continue
@@ -538,11 +562,15 @@ class BBKProvider:
         alerts: list[CAPAlert] = []
         for (entry, url, doc), geo_body in zip(leaves, geo_bodies):
             if geo_body is None:
+                if not ars:
+                    mark_incomplete("geometry_missing")
                 _LOGGER.warning(
                     "BBK: geometry fetch failed for %s; alert ships without a shape",
                     entry.warning_id,
                 )
             rings = _rings_from_geojson(geo_body) if geo_body is not None else []
+            if not ars and not rings:
+                mark_incomplete("geometry_missing")
             info = select_info(doc, language)
             alt = select_alt_info(doc, info)
             alerts.append(_build_alert(doc, info, alt, url, rings))
@@ -565,7 +593,7 @@ class BBKProvider:
             try:
                 return await resp.json(content_type=None)
             except (aiohttp.ContentTypeError, ValueError) as err:
-                raise ProviderError(f"malformed JSON: {err}") from err
+                raise ProviderError("malformed JSON") from err
 
     @staticmethod
     def _filter_by_polygon(alerts: list[CAPAlert], gps_loc: str) -> list[CAPAlert]:
