@@ -138,7 +138,7 @@ def main() -> int:
     country_before = before["state"] if before else "<missing>"
     print(f"country before: {country_before}")
 
-    print(f"home -> {args.latitude}, {args.longitude}")
+    print("Updating development home location (coordinates withheld)")
     ha.call(
         "homeassistant",
         "set_location",
