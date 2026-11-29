@@ -205,16 +205,22 @@ class WeatherCoordinator(DataUpdateCoordinator[Snapshot]):
         self.entry = entry
         self.point = home_gps(hass)
         self.country = home_country(hass)
+        self.time_zone = hass.config.time_zone
         self.open_cache: Source | None = None
         self.open_fetched: datetime | None = None
 
     @callback
     def async_home_changed(self, _event: Event) -> None:
         """Invalidate the old home's data before requesting an independent refresh."""
-        if (self.point, self.country) == (home_gps(self.hass), home_country(self.hass)):
+        if (self.point, self.country, self.time_zone) == (
+            home_gps(self.hass),
+            home_country(self.hass),
+            self.hass.config.time_zone,
+        ):
             return
         self.point = home_gps(self.hass)
         self.country = home_country(self.hass)
+        self.time_zone = self.hass.config.time_zone
         self.open_cache = None
         self.open_fetched = None
         self.async_set_updated_data(Snapshot())
@@ -239,10 +245,15 @@ class WeatherCoordinator(DataUpdateCoordinator[Snapshot]):
             and now - self.open_fetched < timedelta(minutes=15)
         ):
             return self.open_cache
+        zone = self.hass.config.time_zone
         result = await fetch_open_meteo(
             self.hass, point, self.entry.data.get(OPEN_MODEL, "best_match")
         )
-        if self.point == point and home_gps(self.hass) == point:
+        if (
+            self.point == point
+            and home_gps(self.hass) == point
+            and self.time_zone == zone == self.hass.config.time_zone
+        ):
             self.open_cache = result
             self.open_fetched = now
         return result
@@ -250,9 +261,13 @@ class WeatherCoordinator(DataUpdateCoordinator[Snapshot]):
     async def _async_update_data(self) -> Snapshot:
         """Fetch separately from alerts, contain source failures, invalidate relocated home data."""
         now = datetime.now(timezone.utc)
-        point, country = home_gps(self.hass), home_country(self.hass)
-        if (point, country) != (self.point, self.country):
-            self.point, self.country = point, country
+        point, country, zone = (
+            home_gps(self.hass),
+            home_country(self.hass),
+            self.hass.config.time_zone,
+        )
+        if (point, country, zone) != (self.point, self.country, self.time_zone):
+            self.point, self.country, self.time_zone = point, country, zone
             self.open_cache = None
             self.open_fetched = None
         data = self.entry.data
@@ -284,11 +299,15 @@ class WeatherCoordinator(DataUpdateCoordinator[Snapshot]):
             jobs.append(fetch_radar(self.hass, point, now))
         # One broken provider must not prevent good weather or warning data.
         result = await asyncio.gather(*jobs, return_exceptions=True)
-        if (point, country) != (home_gps(self.hass), home_country(self.hass)) or (
-            point,
-            country,
-        ) != (self.point, self.country):
+        if (point, country, zone) != (
+            home_gps(self.hass),
+            home_country(self.hass),
+            self.hass.config.time_zone,
+        ) or (point, country, zone) != (self.point, self.country, self.time_zone):
             return Snapshot(missing=expected)
+        # Native sensors may update during the bounded network calls. Compare
+        # their report time with the time at which we actually read them.
+        now = datetime.now(timezone.utc)
         sources = [r for r in result if isinstance(r, Source)]
         observation, forecast = next(
             (r for r in result if isinstance(r, tuple)), (None, ())

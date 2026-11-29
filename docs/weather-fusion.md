@@ -21,7 +21,11 @@ It is not a new warning provider, and existing warning entries need no migration
    priority. Known fixed coordinates inconsistent with the HA home are rejected;
    verify the location manually where the source does not expose a scope.
 6. Optionally choose a DWD Precipitation type sensor, native Moon sensor, and an
-   outdoor temperature sensor for the same home. CAP and template sources are
+   outdoor temperature sensor for the same home. In DWD Precipitation, enable
+   **Extra state attributes** and wait for its precipitation-type sensor to
+   expose a valid \`source_timestamp\` before selecting it. CAP validates this
+   prerequisite. Clear an optional sensor selection in Reconfigure to remove it.
+   CAP and template sources are
    rejected where they would introduce a direct weather feedback loop. If no Moon
    sensor is chosen/available, Astral computes its phase locally.
 7. Save. The device is named **CAP Weather Home**. In the entity registry find its
@@ -86,7 +90,10 @@ group for a different location. No second CAP summary protocol is required.
   hour Open-Meteo accumulation/probability is aligned to the interval start.
   Daily forecasts use a selected native daily series, otherwise full local
   calendar days aggregated from complete hourly rows, including DST. Partial
-  days and incomplete precipitation sums are not invented. Daily condition in
+  days and incomplete precipitation sums are not invented. For fractional-hour
+  UTC offsets, Open-Meteo supplies a separate daily series with explicit local
+  calendar dates and validated units/temperature extrema. A failed daily request
+  does not invalidate current/hourly weather. Daily condition in
   the derived series is the most common supplied daytime condition.
 - No averaging across unknown/overlapping model families. Provenance identifies
   the selected source per current field; spread measures numeric max-minus-min

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from datetime import timedelta
+from dataclasses import replace
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, cast
+from zoneinfo import ZoneInfo
 
 import aiohttp
 from homeassistant.components.weather.const import WeatherEntityFeature
@@ -245,6 +247,103 @@ def parse_open_meteo(body: Mapping[str, Any], model: str = "best_match") -> Sour
     )
 
 
+def parse_open_daily(
+    body: Mapping[str, Any], local_tz: str, now: datetime
+) -> tuple[dict[str, Any], ...]:
+    """Accept only provider daily forecasts with explicit local dates and valid temperatures."""
+    if body.get("timezone") not in {local_tz, ZoneInfo(local_tz).key}:
+        raise ValueError("Unexpected Open-Meteo daily time zone")
+    rows, units = body["daily"], body["daily_units"]
+    dates = rows["time"]
+    if not isinstance(dates, list) or not 1 <= len(dates) <= 5:
+        raise ValueError("Invalid daily horizon")
+    if (
+        units.get("temperature_2m_max") != "°C"
+        or units.get("temperature_2m_min") != "°C"
+    ):
+        return ()
+    zone = ZoneInfo(local_tz)
+    today = now.astimezone(zone).date()
+    result = []
+    seen = set()
+    for i, raw_date in enumerate(dates):
+        try:
+            if not isinstance(raw_date, str) or len(raw_date) != 10:
+                continue
+            day = date.fromisoformat(raw_date)
+        except ValueError:
+            continue
+        if not today <= day <= today + timedelta(days=4) or day in seen:
+            continue
+        seen.add(day)
+
+        def field(key: str, index: int = i) -> Any:
+            """Read only a column with the same shape as its date axis."""
+            values = rows.get(key)
+            return (
+                values[index]
+                if isinstance(values, list) and len(values) == len(dates)
+                else None
+            )
+
+        high = number("temperature", field("temperature_2m_max"))
+        low = number("temperature", field("temperature_2m_min"))
+        if high is None or low is None or low > high:
+            continue
+        item: dict[str, Any] = {
+            "datetime": datetime.combine(day, time.min, tzinfo=zone)
+            .astimezone(timezone.utc)
+            .isoformat(),
+            "temperature": high,
+            "templow": low,
+        }
+        code = field("weather_code")
+        if (mapped := condition(code, True)) is not None:
+            item["condition"] = mapped
+        if (
+            units.get("precipitation_sum") == "mm"
+            and (amount := number("precipitation", field("precipitation_sum")))
+            is not None
+        ):
+            item["precipitation"] = amount
+        result.append(item)
+    return tuple(sorted(result, key=lambda row: row["datetime"]))
+
+
+async def _open_daily(
+    hass: HomeAssistant, common: dict[str, str], local_tz: str
+) -> tuple[dict[str, Any], ...]:
+    """Get authoritative local-day forecasts independently of UTC hourly samples."""
+    session = async_get_clientsession(hass, "weather_open_meteo")
+    params = {
+        **common,
+        "timezone": local_tz,
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+    }
+    try:
+        async with session.get(
+            OPEN_METEO_URL,
+            params=params,
+            allow_redirects=False,
+            timeout=aiohttp.ClientTimeout(total=15),
+        ) as response:
+            if response.status != 200:
+                return ()
+            body = await response.json()
+        if not isinstance(body, dict):
+            return ()
+        return parse_open_daily(body, local_tz, datetime.now(timezone.utc))
+    except (
+        TimeoutError,
+        aiohttp.ClientError,
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+    ):
+        return ()
+
+
 async def fetch_open_meteo(
     hass: HomeAssistant, point: str, model: str = "best_match"
 ) -> Source:
@@ -276,7 +375,25 @@ async def fetch_open_meteo(
         body = await response.json()
     if not isinstance(body, dict):
         raise TypeError("Invalid Open-Meteo payload")
-    return parse_open_meteo(body, model)
+    source = parse_open_meteo(body, model)
+    local_tz = hass.config.time_zone
+    zone = ZoneInfo(local_tz)
+    today = datetime.now(zone).date()
+    fractional = any(
+        datetime.combine(today + timedelta(days=i), time.min, tzinfo=zone)
+        .astimezone(timezone.utc)
+        .minute
+        != 0
+        for i in range(5)
+    )
+    if fractional:
+        common = {
+            key: value
+            for key, value in params.items()
+            if key not in {"timezone", "current", "hourly"}
+        }
+        source = replace(source, daily=await _open_daily(hass, common, local_tz))
+    return source
 
 
 def native_platform(hass: HomeAssistant, entity_id: str) -> str | None:

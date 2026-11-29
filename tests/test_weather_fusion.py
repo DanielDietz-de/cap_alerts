@@ -20,9 +20,12 @@ from custom_components.cap_alerts.weather_data.brightsky import (
 from custom_components.cap_alerts.weather_data.coordinator import (
     BRIGHT_RADAR,
     BRIGHT_SKY,
+    MOON_ENTITY,
     NATIVE_ENTITIES,
     OPEN_METEO,
     OPEN_MODEL,
+    RADAR_ENTITY,
+    TEMPERATURE_ENTITY,
     local_moon,
     scope_binding,
     scope_matches,
@@ -37,6 +40,7 @@ from custom_components.cap_alerts.weather_data.model import (
 from custom_components.cap_alerts.weather_data.providers import (
     native_platform,
     native_values,
+    parse_open_daily,
     parse_open_meteo,
 )
 from tests.test_summary_contract import register_source, sample
@@ -402,3 +406,151 @@ def test_rain_rate_only_when_both_components_are_available():
     assert "rain_rate" not in _open_values(
         {"rain": 0.25}, {"rain": "mm", "showers": "mm"}, minutes=15
     )
+
+
+@pytest.mark.parametrize(
+    ("zone", "expected"),
+    [
+        ("Asia/Kolkata", "2026-11-29T18:30:00+00:00"),
+        ("Asia/Kathmandu", "2026-11-29T18:15:00+00:00"),
+    ],
+)
+def test_provider_daily_fractional_time_zone_and_incomplete_day(zone, expected):
+    body = {
+        "timezone": zone,
+        "daily": {
+            "time": ["2026-11-30", "2026-12-01", "2026-12-02"],
+            "temperature_2m_max": [12, None, 4],
+            "temperature_2m_min": [3, 0, 5],
+            "weather_code": [61, 0, 0],
+            "precipitation_sum": [2.4, None, 1],
+        },
+        "daily_units": {
+            "temperature_2m_max": "°C",
+            "temperature_2m_min": "°C",
+            "precipitation_sum": "mm",
+        },
+    }
+    daily = parse_open_daily(body, zone, NOW)
+    assert daily == (
+        {
+            "datetime": expected,
+            "temperature": 12,
+            "templow": 3,
+            "condition": "rainy",
+            "precipitation": 2.4,
+        },
+    )
+    assert (
+        fuse(
+            [Source("open_meteo", "unknown", Sample(NOW, "rainy"), daily=daily)],
+            ("open_meteo",),
+            NOW,
+            local_tz=zone,
+        ).daily
+        == daily
+    )
+
+
+async def test_weather_flow_dwd_timestamp_and_removable_optional_sources(
+    hass, enable_custom_integrations
+):
+    set_home(hass)
+    registry = er.async_get(hass)
+    radar = registry.async_get_or_create(
+        "sensor", "dwd_precipitation", "type"
+    ).entity_id
+    moon = registry.async_get_or_create("sensor", "moon", "phase").entity_id
+    local = registry.async_get_or_create("sensor", "mqtt", "outside").entity_id
+    hass.states.async_set(radar, "rain")
+    hass.states.async_set(moon, "full_moon")
+    hass.states.async_set(
+        local, "3", {"device_class": "temperature", "unit_of_measurement": "°C"}
+    )
+    menu = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    form = await hass.config_entries.flow.async_configure(
+        menu["flow_id"], {"next_step_id": "weather_fusion"}
+    )
+    required = {
+        OPEN_METEO: True,
+        OPEN_MODEL: "best_match",
+        BRIGHT_SKY: False,
+        BRIGHT_RADAR: False,
+    }
+    selected = {
+        **required,
+        RADAR_ENTITY: radar,
+        MOON_ENTITY: moon,
+        TEMPERATURE_ENTITY: local,
+    }
+    failed = await hass.config_entries.flow.async_configure(form["flow_id"], selected)
+    assert failed["errors"] == {"base": "radar_timestamp_required"}
+    hass.states.async_set(
+        radar, "rain", {"source_timestamp": datetime.now(timezone.utc).isoformat()}
+    )
+    with patch(
+        "custom_components.cap_alerts.async_setup_entry",
+        new=AsyncMock(return_value=True),
+    ):
+        created = await hass.config_entries.flow.async_configure(
+            form["flow_id"], selected
+        )
+        assert created["type"] == "create_entry"
+        entry = created["result"]
+        assert all(
+            entry.data[key] == selected[key]
+            for key in (RADAR_ENTITY, MOON_ENTITY, TEMPERATURE_ENTITY)
+        )
+        await hass.async_block_till_done()
+        reconf = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            reconf["flow_id"], required
+        )
+        assert result["type"] == "abort"
+        assert not any(
+            key in entry.data for key in (RADAR_ENTITY, MOON_ENTITY, TEMPERATURE_ENTITY)
+        )
+        await hass.async_block_till_done()
+
+
+async def test_weather_local_sensor_report_during_provider_fetch(
+    hass, enable_custom_integrations
+):
+    import asyncio
+
+    set_home(hass)
+    entity = (
+        er.async_get(hass).async_get_or_create("sensor", "mqtt", "outside").entity_id
+    )
+    attrs = {"device_class": "temperature", "unit_of_measurement": "°C"}
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="CAP Weather Home",
+        data={
+            "provider": "weather_fusion",
+            "use_home_location": True,
+            OPEN_METEO: True,
+            TEMPERATURE_ENTITY: entity,
+            **scope_binding(hass),
+        },
+    )
+    entry.add_to_hass(hass)
+
+    async def fetch(*args):
+        await asyncio.sleep(0.01)
+        hass.states.async_set(entity, "11", attrs)
+        return weather_source(stamp=datetime.now(timezone.utc))
+
+    with patch(
+        "custom_components.cap_alerts.weather_data.coordinator.fetch_open_meteo",
+        side_effect=fetch,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        await entry.runtime_data.async_refresh()
+        assert entry.runtime_data.data.values["temperature"] == 11
+        assert entry.runtime_data.data.provenance["temperature"] == "local"
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()

@@ -30,6 +30,7 @@ from ..weather_data.coordinator import (
     scope_binding,
     validated_native,
 )
+from ..weather_data.model import valid_time
 from ..weather_data.providers import OPEN_MODELS
 from .common import ScopedEntryFlowMixin
 
@@ -93,6 +94,11 @@ class WeatherFlowMixin(ScopedEntryFlowMixin):
                 )
             ):
                 errors["base"] = "invalid_weather_sources"
+            elif user_input.get(RADAR_ENTITY) and (
+                (radar_state := self.hass.states.get(user_input[RADAR_ENTITY])) is None
+                or valid_time(radar_state.attributes.get("source_timestamp")) is None
+            ):
+                errors["base"] = "radar_timestamp_required"
             else:
                 data = {
                     CONF_PROVIDER: WEATHER_PROVIDER,
@@ -126,7 +132,8 @@ class WeatherFlowMixin(ScopedEntryFlowMixin):
             vol.Required(BRIGHT_SKY, default=previous.get(BRIGHT_SKY, False)): bool,
             vol.Required(BRIGHT_RADAR, default=previous.get(BRIGHT_RADAR, False)): bool,
             vol.Optional(
-                NATIVE_ENTITIES, default=previous.get(NATIVE_ENTITIES, [])
+                NATIVE_ENTITIES,
+                description={"suggested_value": previous.get(NATIVE_ENTITIES, [])},
             ): EntitySelector(
                 EntitySelectorConfig(domain="weather", multiple=True, reorder=True)
             ),
@@ -137,7 +144,7 @@ class WeatherFlowMixin(ScopedEntryFlowMixin):
             (TEMPERATURE_ENTITY, "sensor", None),
         ):
             field = (
-                vol.Optional(key, default=previous[key])
+                vol.Optional(key, description={"suggested_value": previous[key]})
                 if previous.get(key)
                 else vol.Optional(key)
             )
