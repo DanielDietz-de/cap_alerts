@@ -29,7 +29,8 @@ Read `schema_version` (currently 1), `coverage` (complete/degraded/unknown),
 and `fresh_until` are the oldest deadline across required sources, null when
 not all sources have an observation. A partial fetch never advances the
 successful-poll timestamp. The deadline is at most two configured polling
-intervals plus request timeout after the last complete poll. The sensor
+intervals plus request timeout after the last complete poll, capped by the
+upstream snapshot validity deadline where available (DWD). The sensor
 reconciles immediately on source updates and checks deadlines every 15 seconds.
 
 **Overlay invariant:** display all-clear only when the sensor is available,

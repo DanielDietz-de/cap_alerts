@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
+from weakref import WeakKeyDictionary
 
 import aiohttp
 from defusedxml import DefusedXmlException
@@ -271,7 +272,7 @@ def alerts_for_cells(
     return alerts
 
 
-def _check_freshness(value: str | None) -> None:
+def _check_freshness(value: str | None) -> datetime:
     """Reject a stale status feed rather than reporting a false all-clear."""
     if not value:
         raise ProviderError("DWD: snapshot lacks Last-Modified")
@@ -286,6 +287,62 @@ def _check_freshness(value: str | None) -> None:
         raise ProviderError("DWD: future status timestamp")
     if age > _MAX_AGE:
         raise ProviderError("DWD: stale status snapshot")
+    return modified + _MAX_AGE
+
+
+class _SnapshotState:
+    """One conditional snapshot per product and HA instance."""
+
+    def __init__(self) -> None:
+        self.lock = asyncio.Lock()
+        self.generation = 0
+        self.modified: str | None = None
+        self.docs: list[CAPDoc] | None = None
+
+    async def fetch(
+        self, session: aiohttp.ClientSession, url: str, user_agent: str | None
+    ) -> tuple[list[CAPDoc], datetime]:
+        generation = self.generation
+        async with self.lock:
+            # Only overlapping polls share the newly verified snapshot.
+            # Sequential polls always revalidate with DWD.
+            if self.generation != generation and self.docs is not None:
+                return self.docs, _check_freshness(self.modified)
+            headers = {"User-Agent": user_agent} if user_agent else {}
+            if self.modified:
+                headers["If-Modified-Since"] = self.modified
+            try:
+                async with session.get(
+                    url, headers=headers, allow_redirects=False
+                ) as response:
+                    if response.status == 304:
+                        if self.docs is None:
+                            raise ProviderError("DWD: 304 without a cached snapshot")
+                        modified, docs = self.modified, self.docs
+                        deadline = _check_freshness(modified)
+                    elif response.status == 200:
+                        modified = response.headers.get("Last-Modified")
+                        deadline = _check_freshness(modified)
+                        body = bytearray()
+                        async for chunk in response.content.iter_chunked(65536):
+                            body.extend(chunk)
+                            if len(body) > _MAX_DOWNLOAD:
+                                raise ProviderError("DWD: oversized snapshot")
+                        docs = await asyncio.to_thread(parse_snapshot, bytes(body))
+                    else:
+                        raise ProviderError(f"DWD: HTTP {response.status}")
+            except aiohttp.ClientError as err:
+                raise ProviderError("DWD: download failed") from err
+            self.modified, self.docs = modified, docs
+            self.generation += 1
+            return docs, deadline
+
+
+# The shared CAP cache is allocated once per HA instance and owned by HA.
+# Weak keys release the product snapshots when that instance is torn down.
+_SHARED_SNAPSHOTS: WeakKeyDictionary[CAPContentCache, dict[str, _SnapshotState]] = (
+    WeakKeyDictionary()
+)
 
 
 class DWDProvider:
@@ -295,9 +352,8 @@ class DWDProvider:
         self._scope_key: tuple[str, str] | None = None
         self._scope_checked: datetime | None = None
         self._cells: frozenset[str] = frozenset()
-        self._last_modified: str | None = None
-        self._docs: list[CAPDoc] | None = None
-        self._url: str | None = None
+        self._snapshots: dict[str, _SnapshotState] = {}
+        self.snapshot_valid_until: datetime | None = None
 
     @property
     def name(self) -> str:
@@ -344,37 +400,18 @@ class DWDProvider:
             self._scope_checked = now
         product = "DISTRICT" if key[0] == "Warngebiete_Kreise" else "COMMUNEUNION"
         url = DWD_CAP_URL.format(product=product)
-        headers = {"User-Agent": user_agent} if user_agent else {}
-        if self._url == url and self._last_modified:
-            headers["If-Modified-Since"] = self._last_modified
-        try:
-            async with session.get(
-                url, headers=headers, allow_redirects=False
-            ) as response:
-                if response.status == 304:
-                    if self._url != url or self._docs is None:
-                        raise ProviderError("DWD: 304 without a cached snapshot")
-                    _check_freshness(self._last_modified)
-                    docs = self._docs
-                    modified = self._last_modified
-                elif response.status == 200:
-                    modified = response.headers.get("Last-Modified")
-                    _check_freshness(modified)
-                    body = bytearray()
-                    async for chunk in response.content.iter_chunked(65536):
-                        body.extend(chunk)
-                        if len(body) > _MAX_DOWNLOAD:
-                            raise ProviderError("DWD: oversized snapshot")
-                    docs = await asyncio.to_thread(parse_snapshot, bytes(body))
-                else:
-                    raise ProviderError(f"DWD: HTTP {response.status}")
-        except aiohttp.ClientError as err:
-            raise ProviderError("DWD: download failed") from err
+        snapshots = (
+            _SHARED_SNAPSHOTS.setdefault(cap_content_cache, {})
+            if cap_content_cache is not None
+            else self._snapshots
+        )
+        snapshot = snapshots.setdefault(url, _SnapshotState())
+        docs, deadline = await snapshot.fetch(session, url, user_agent)
         alerts = await asyncio.to_thread(
             alerts_for_cells,
             docs,
             self._cells,
             include_tests=wants_test_messages(options),
         )
-        self._url, self._last_modified, self._docs = url, modified, docs
+        self.snapshot_valid_until = deadline
         return alerts

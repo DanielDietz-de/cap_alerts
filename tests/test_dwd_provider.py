@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import zipfile
 from datetime import datetime, timedelta, timezone
@@ -18,6 +19,7 @@ from custom_components.cap_alerts.const import (
 )
 from custom_components.cap_alerts.normalize import normalize_alerts
 from custom_components.cap_alerts.providers import ProviderError, dwd
+from custom_components.cap_alerts.providers.cap_content_cache import CAPContentCache
 
 _CELL = "705111001"
 _OTHER = "705111002"
@@ -315,3 +317,39 @@ async def test_mismatched_or_truncated_wfs_is_rejected():
             )
             == "cannot_connect"
         )
+
+
+async def test_overlapping_dwd_entries_share_one_verified_product():
+    class YieldingResponse(Response):
+        async def iter_chunked(self, _):
+            await asyncio.sleep(0)
+            yield self.body
+
+    class SharedSession(Session):
+        def get(self, url, **kwargs):
+            self.calls.append((url, kwargs))
+            if url == DWD_WFS_URL:
+                cell = _OTHER if _OTHER in kwargs["params"]["CQL_FILTER"] else _CELL
+                return Response(
+                    data={
+                        "type": "FeatureCollection",
+                        "features": [{"properties": {"WARNCELLID": int(cell)}}],
+                    }
+                )
+            return YieldingResponse(body=_zip(_xml("one"), _xml("two", cell=_OTHER)))
+
+    session = SharedSession()
+    cache = CAPContentCache()
+    first, second = dwd.DWDProvider(), dwd.DWDProvider()
+    a, b = await asyncio.gather(
+        first.async_fetch(session, {CONF_ZONE_ID: _CELL}, {}, cap_content_cache=cache),
+        second.async_fetch(
+            session, {CONF_ZONE_ID: _OTHER}, {}, cap_content_cache=cache
+        ),
+    )
+    assert [alert.identifier for alert in a] == ["one"]
+    assert [alert.identifier for alert in b] == ["two"]
+    assert sum(url == _URL for url, _ in session.calls) == 1
+    assert first.snapshot_valid_until == second.snapshot_valid_until
+    await first.async_fetch(session, {CONF_ZONE_ID: _CELL}, {}, cap_content_cache=cache)
+    assert sum(url == _URL for url, _ in session.calls) == 2

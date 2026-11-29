@@ -102,6 +102,11 @@ def source_health(coordinator: Any, now: datetime) -> dict[str, Any]:
     fresh_until = (
         success + timedelta(seconds=2 * seconds + timeout) if success else None
     )
+    upstream_deadline = getattr(
+        getattr(coordinator, "provider", None), "snapshot_valid_until", None
+    )
+    if fresh_until is not None and isinstance(upstream_deadline, datetime):
+        fresh_until = min(fresh_until, upstream_deadline)
     issues = list(getattr(coordinator, "poll_issues", ()))
     if not coordinator.last_update_success:
         status = "unavailable"

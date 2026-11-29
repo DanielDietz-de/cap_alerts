@@ -224,3 +224,15 @@ async def test_location_flow(hass, enable_custom_integrations):
     assert result["type"] == "abort"
     result = await hass.config_entries.options.async_init(loc.entry_id)
     assert result["type"] == "abort"
+
+
+def test_upstream_snapshot_deadline_limits_clear():
+    deadline = NOW + timedelta(seconds=10)
+    dwd = source("dwd")
+    dwd.runtime_data.provider = SimpleNamespace(snapshot_valid_until=deadline)
+    hass, required = group(dwd)
+    assert (
+        location_snapshot(hass, required, NOW)[1]["fresh_until"] == deadline.isoformat()
+    )
+    state, data = location_snapshot(hass, required, deadline)
+    assert state == "degraded" and not data["all_clear"]
