@@ -51,6 +51,10 @@ async def _menu(hass, *steps: str):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": "user"}
     )
+    if steps[0] in ("dwd", "meteoalarm", "nws", "eccc", "geosphere", "wmo"):
+        steps = ("weather_warnings", *steps)
+    elif steps[0] in ("bbk", "gdacs", "au", "twc"):
+        steps = ("civil_warnings", *steps)
     for step in steps:
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": step}
@@ -68,25 +72,52 @@ async def _submit(hass, result, user_input):
 
 
 @pytest.mark.asyncio
-async def test_user_step_lists_every_provider(hass, enable_custom_integrations):
+async def test_user_step_lists_hub_purposes(hass, enable_custom_integrations):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": "user"}
     )
     assert result["type"] == "menu"
     assert result["menu_options"] == [
-        "nws",
-        "eccc",
-        "meteoalarm",
-        "wmo",
-        "gdacs",
-        "bbk",
-        "au",
-        "geosphere",
-        "twc",
-        "dwd",
-        "location_status",
         "weather_fusion",
+        "weather_warnings",
+        "civil_warnings",
+        "location_status",
     ]
+
+
+@pytest.mark.parametrize(
+    ("category", "providers"),
+    [
+        (
+            "weather_warnings",
+            ["dwd", "meteoalarm", "nws", "eccc", "geosphere", "wmo", "bbk"],
+        ),
+        ("civil_warnings", ["bbk", "gdacs", "au", "twc"]),
+    ],
+)
+async def test_warning_categories(
+    hass, enable_custom_integrations, category, providers
+):
+    """Offer only matching alert providers and a route to hub selection."""
+    result = await _menu(hass, category)
+    assert result["step_id"] == category
+    assert result["menu_options"] == [*providers, "user"]
+    result = await _submit(hass, result, {"next_step_id": "user"})
+    assert result["step_id"] == "user"
+
+
+async def test_bbk_both_categories_same_scope(hass, enable_custom_integrations):
+    """The two menu paths lead to exactly the same configuration and identity."""
+    results = []
+    for category in ("weather_warnings", "civil_warnings"):
+        result = await _menu(hass, category, "bbk", "bbk_region")
+        assert result["step_id"] == "bbk_region"
+        result = await _submit(hass, result, {CONF_ZONE_ID: "09564"})
+        results.append(result)
+    assert results[0]["type"] == "create_entry"
+    assert results[0]["data"][CONF_PROVIDER] == "bbk"
+    assert results[1]["type"] == "abort"
+    assert results[1]["reason"] == "already_configured"
 
 
 @pytest.mark.parametrize(
@@ -131,10 +162,10 @@ async def test_provider_menus(
     "provider", ["nws", "eccc", "meteoalarm", "gdacs", "bbk", "au"]
 )
 @pytest.mark.asyncio
-async def test_provider_menu_backs_to_the_provider_list(
+async def test_provider_menu_backs_to_hub_selection(
     hass, enable_custom_integrations, provider: str
 ):
-    """The trailing "user" option is a back edge to the provider menu (#140)."""
+    """The trailing "user" option returns to hub selection."""
     result = await _menu(hass, provider, "user")
     assert result["type"] == "menu"
     assert result["step_id"] == "user"

@@ -8,7 +8,7 @@ It is not a new warning provider, and existing warning entries need no migration
 
 1. Keep all existing DWD, BBK and location-status entries enabled.
 2. In Settings → Devices & services → Add integration → CAP Alerts, choose **Weather
-   fusion**. Home Assistant must have a valid home location. There is one weather
+   data and forecasts** (formerly Weather fusion). Home Assistant must have a valid home location. There is one weather
    fusion entry per HA instance, following that home.
 3. Enable Open-Meteo (public non-commercial endpoint; see terms) and choose a model.
    Best Match is the default selection. ICON Seamless, ICON D2, ICON EU and ECMWF IFS

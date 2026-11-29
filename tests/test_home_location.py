@@ -61,6 +61,14 @@ async def home_form(hass, provider, entry=None):
         )
     )
 
+    if not entry:
+        category = (
+            "civil_warnings" if provider in ("bbk", "gdacs") else "weather_warnings"
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": category}
+        )
+
     async def choose(step):
         return await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": prefix + step}

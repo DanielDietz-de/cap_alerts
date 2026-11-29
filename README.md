@@ -167,9 +167,23 @@ this one.
 
 [![Add CAP Alerts](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=cap_alerts)
 
-Settings → Devices & Services → **Add Integration** → *CAP Alerts*. Pick a
-provider, then a location mode from the table above. One entry covers one
-scope. Add another entry for a second zone, province or country.
+Settings → Devices & Services → **Add Integration** → *CAP Alerts* (or
+**Add Hub** on the existing integration). Choose a function first:
+
+- **Weather data and forecasts** combines weather models, observations and
+  existing Home Assistant weather entities. It is not a warning feed.
+- **Weather warnings** lists regional and international weather-warning sources.
+- **Civil protection and hazard warnings** lists civil protection and disaster
+  feeds. BBK / NINA appears in both warning categories, but is the same provider
+  and should be configured only once per location.
+- **Combined warning status** combines already configured warning sources for a
+  fixed location. It never uses forecasts to issue an all-clear.
+
+Choose a warning provider, then a location mode from the table above. One
+entry covers one scope. Add another entry for a second zone, province or country.
+For Germany, direct DWD and BBK / NINA are complementary; disable the BBK DWD
+relay in its options only if direct DWD covers the same location. MeteoAlarm
+may repeat DWD warnings. See [weather setup](docs/weather-fusion.md).
 
 - **Reconfigure** changes an entry's provider or location.
 - **Options** changes its behavior: polling, language, filters.
@@ -230,7 +244,7 @@ leading digits over a full code.
 ## Location status for overlays
 
 Create the fixed-location DWD and BBK entries first. Add another CAP Alerts
-entry, choose **Location status**, assign a name and explicitly select all
+entry, choose **Combined warning status**, assign a name and explicitly select all
 required sources covering the same location. The aggregate is local, independent
 of a particular dashboard and has no additional network polling.
 

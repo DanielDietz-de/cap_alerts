@@ -91,7 +91,7 @@ async def run():
                 r = await hass.config_entries.flow.async_init(
                     "cap_alerts", context={"source": "user"}
                 )
-                for step in ("dwd", "dwd_home"):
+                for step in ("weather_warnings", "dwd", "dwd_home"):
                     r = await hass.config_entries.flow.async_configure(
                         r["flow_id"], {"next_step_id": step}
                     )
@@ -139,7 +139,7 @@ async def run():
                     r = await hass.config_entries.flow.async_init(
                         "cap_alerts", context={"source": "user"}
                     )
-                    for step in ("bbk", "bbk_home"):
+                    for step in ("civil_warnings", "bbk", "bbk_home"):
                         r = await hass.config_entries.flow.async_configure(
                             r["flow_id"], {"next_step_id": step}
                         )

@@ -140,6 +140,10 @@ async def _menu(hass, *steps: str):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": "user"}
     )
+    if steps[0] in ("bbk", "gdacs", "au", "twc"):
+        steps = ("civil_warnings", *steps)
+    else:
+        steps = ("weather_warnings", *steps)
     for step in steps:
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": step}
