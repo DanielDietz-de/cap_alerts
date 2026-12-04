@@ -11,12 +11,9 @@ on:
 permissions:
   contents: read
 
-# A new push to a PR cancels that PR's run in progress, since only the head
-# commit's checks gate the merge. Everything else, main included, groups by
-# commit and never cancels, so each commit on main keeps its own result.
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# Keep every mixed acceptance run: security, CodeQL, reference Core,
+# and validation are required evidence. A shared concurrency group can
+# replace pending runs even when cancel-in-progress is false.
 
 jobs:
   validate:
